@@ -1,0 +1,22 @@
+{
+  "created_by": "trader-entry",
+  "symbol": "NVDA",
+  "setup": "orb",
+  "side": "buy",
+  "date": "2026-12-08",
+  "status": "expired",
+  "time": null,
+  "bar_start": null,
+  "bar_index": null,
+  "price": null,
+  "level": 132.93,
+  "interval": "5m",
+  "opening_range": {
+    "high": 132.93,
+    "low": 130.64,
+    "minutes": 15
+  },
+  "source": "yahoo",
+  "checked_at": "2026-12-08T21:26:18Z",
+  "reason": "no close above the range high $132.93 by 15:30, the last time for a new entry"
+}
