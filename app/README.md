@@ -23,3 +23,7 @@ python3 scripts/build_universe.py --top 520   # ~4 minutes, standard library onl
 ```
 
 It takes the first N US common stocks from the SEC's company list, fetches six months of daily bars from Yahoo, and keeps those priced above $3 with at least $5M traded a day. Routes are plain hashes: `#sym-AAPL`.
+
+## Time machine for every stock
+
+`scripts/build_intraday.py` fetches 60 days of 5-minute bars for every universe symbol and packs them into `public/data/intraday/` (about 24 MB in 20 shards, not committed; run the script to regenerate). `src/lib/timemachine.ts` is a port of the trader-timemachine, entry, exit, budget and risk rules: the page rebuilds the latest session's opening range, the entry, the plan, 10,000 replays and the history for the selected stock in the browser.

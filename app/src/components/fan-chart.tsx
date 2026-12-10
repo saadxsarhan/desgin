@@ -1,12 +1,14 @@
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { fan, plan } from '@/data/nvda'
+export type FanPoint = { t: string; p5: number; p25: number; p50: number; p75: number; p95: number }
+export type FanPlan = { entry: number; stop: number; target: number }
 
-const data = fan.map((b) => ({ ...b, outer: [b.p5, b.p95] as [number, number], inner: [b.p25, b.p75] as [number, number] }))
-const ticks = ['09:50', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00']
-
-export function FanChart() {
+export function FanChart({ fan, plan }: { fan: FanPoint[]; plan: FanPlan }) {
+  const data = fan.map((b) => ({ ...b, outer: [b.p5, b.p95] as [number, number], inner: [b.p25, b.p75] as [number, number] }))
+  const ticks = fan.filter((b, i) => i === 0 || b.t.endsWith(':00')).map((b) => b.t)
+  const lo = Math.min(plan.stop, ...fan.map((b) => b.p5)), hi = Math.max(plan.target, ...fan.map((b) => b.p95))
+  const pad = (hi - lo) * 0.08
   return (
-    <div className="animate-draw h-[300px] w-full sm:h-[360px]" dir="ltr" role="img" aria-label="مروحة احتمالات سعر إنفيديا بعد الدخول: 90% من الإعادات بين 127.68 و136.89 عند الإغلاق، الهدف 135.23 والوقف 131.78">
+    <div className="animate-draw h-[300px] w-full sm:h-[360px]" dir="ltr" role="img" aria-label={`مروحة احتمالات السعر بعد الدخول: الهدف ${plan.target} والوقف ${plan.stop}`}>
       <ResponsiveContainer>
         <ComposedChart data={data} margin={{ top: 12, right: 56, bottom: 4, left: 16 }}>
           <defs>
@@ -17,7 +19,7 @@ export function FanChart() {
             </linearGradient>
           </defs>
           <XAxis dataKey="t" ticks={ticks} tickLine={false} axisLine={{ stroke: 'var(--color-ink-4)' }} interval="preserveStartEnd" minTickGap={28} />
-          <YAxis orientation="right" domain={[126.5, 138]} tickLine={false} axisLine={false} width={52} tickFormatter={(v) => v.toFixed(0)} />
+          <YAxis orientation="right" domain={[lo - pad, hi + pad]} tickLine={false} axisLine={false} width={52} tickFormatter={(v) => (hi - lo > 8 ? v.toFixed(0) : v.toFixed(2))} />
           <Tooltip
             cursor={{ stroke: 'var(--color-ivory-2)', strokeDasharray: '3 3' }}
             content={({ active, payload }) => {

@@ -1,3 +1,4 @@
 trader/state/
 app/node_modules/
 app/dist/
+app/public/data/intraday/
