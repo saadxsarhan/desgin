@@ -1,4 +1,11 @@
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+// Reference-line labels drawn by hand: Recharts anchors its label at the text's logical start, which in Arabic is the
+// right edge, so a label placed at the plot's left edge was clipped. direction=rtl with textAnchor=end pins the left edge.
+export const lineLabel = (text: string, fill: string, above = true) => (p: { viewBox?: { x: number; y: number } }) => {
+  const vb = p.viewBox ?? { x: 0, y: 0 }
+  return <text x={vb.x + 8} y={above ? vb.y - 6 : vb.y + 14} fill={fill} fontSize={12} direction="rtl" textAnchor="end" className="num">{text}</text>
+}
+
 export type FanPoint = { t: string; p5: number; p25: number; p50: number; p75: number; p95: number }
 export type FanPlan = { entry: number; stop: number; target: number }
 
@@ -38,9 +45,9 @@ export function FanChart({ fan, plan }: { fan: FanPoint[]; plan: FanPlan }) {
           <Area type="monotone" dataKey="outer" stroke="none" fill="url(#outer)" isAnimationActive={false} />
           <Area type="monotone" dataKey="inner" stroke="none" fill="var(--color-ivory)" fillOpacity={0.14} isAnimationActive={false} />
           <Line type="monotone" dataKey="p50" stroke="var(--color-ivory)" strokeWidth={1.75} dot={false} isAnimationActive={false} />
-          <ReferenceLine y={plan.target} stroke="var(--chart-target)" strokeDasharray="6 4" label={{ value: `الهدف ${plan.target}`, position: 'insideTopLeft', fill: 'var(--chart-target)', fontSize: 12 }} />
-          <ReferenceLine y={plan.entry} stroke="var(--color-mute)" strokeOpacity={0.6} label={{ value: `الدخول ${plan.entry}`, position: 'insideBottomLeft', fill: 'var(--color-mute)', fontSize: 12 }} />
-          <ReferenceLine y={plan.stop} stroke="var(--chart-stop)" strokeDasharray="6 4" label={{ value: `الوقف ${plan.stop}`, position: 'insideBottomLeft', fill: 'var(--chart-stop)', fontSize: 12 }} />
+          <ReferenceLine y={plan.target} stroke="var(--chart-target)" strokeDasharray="6 4" label={lineLabel(`الهدف ${plan.target}`, 'var(--chart-target)')} />
+          <ReferenceLine y={plan.entry} stroke="var(--color-mute)" strokeOpacity={0.6} label={lineLabel(`الدخول ${plan.entry}`, 'var(--color-mute)')} />
+          <ReferenceLine y={plan.stop} stroke="var(--chart-stop)" strokeDasharray="6 4" label={lineLabel(`الوقف ${plan.stop}`, 'var(--chart-stop)', false)} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

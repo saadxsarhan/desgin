@@ -1,5 +1,6 @@
 import { Bar, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Bar as DayBar } from '@/lib/universe'
+import { lineLabel } from '@/components/fan-chart'
 
 function build(bars: DayBar[]) {
   return bars.map((d, i) => {
@@ -37,7 +38,7 @@ export function DailyChart({ bars, low52, label }: { bars: DayBar[]; low52?: num
             {rows.map((r) => <Cell key={r.d} fill={r.up ? 'var(--chart-up)' : 'var(--chart-stop)'} />)}
           </Bar>
           <Line type="monotone" dataKey="ma20" stroke="var(--chart-target)" strokeWidth={1.25} dot={false} connectNulls isAnimationActive={false} />
-          {low52 != null && low52 >= Math.min(...rows.map((r) => r.l)) - 4 && <ReferenceLine y={low52} stroke="var(--color-mute)" strokeDasharray="2 4" label={{ value: 'أدنى 52 أسبوعاً', position: 'insideBottomLeft', fill: 'var(--color-mute)', fontSize: 11 }} />}
+          {low52 != null && low52 >= Math.min(...rows.map((r) => r.l)) - 4 && <ReferenceLine y={low52} stroke="var(--color-mute)" strokeDasharray="2 4" label={lineLabel('أدنى 52 أسبوعاً', 'var(--color-mute)')} />}
         </ComposedChart>
       </ResponsiveContainer>
     </div>
