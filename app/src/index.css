@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  --color-ink: #0d2522;
+  --color-ink-2: #12302c;
+  --color-ink-3: #183b36;
+  --color-ink-4: #22504a;
+  --color-ivory: #f3eedf;
+  --color-ivory-2: #d9d3c1;
+  --color-mute: #a1b7b0;
+  --color-saffron: #e9b94a;
+  --color-saffron-2: #f6d78a;
+  --color-coral: #ee8e7b;
+  --color-mint: #7fd6b5;
+
+  --radius-hero: 1.5rem;
+  --animate-draw: draw 1.6s cubic-bezier(.2,.7,.2,1) both;
+  --animate-beam: beam 7s linear infinite;
+  --animate-shimmer: shimmer 2.8s linear infinite;
+
+  @keyframes draw { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes beam { to { offset-distance: 100%; } }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+}
+
+:root { color-scheme: dark; }
+
+html, body, #root { min-height: 100%; }
+body {
+  @apply bg-ink text-ivory font-sans antialiased;
+  font-feature-settings: "tnum" 1, "ss01" 1;
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, rgba(233,185,74,.08), transparent 60%),
+    radial-gradient(900px 500px at 0% 110%, rgba(127,214,181,.06), transparent 60%);
+}
+
+.num { font-variant-numeric: tabular-nums lining-nums; }
+
+:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 3px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* cmdk */
+[cmdk-root] { @apply w-full; }
+[cmdk-input] { @apply w-full bg-transparent border-0 outline-none text-lg py-4 px-5 placeholder:text-mute; }
+[cmdk-list] { max-height: 360px; overflow: auto; padding: 0 .5rem .75rem; }
+[cmdk-group-heading] { @apply text-mute text-xs px-3 pt-3 pb-1; }
+[cmdk-item] { @apply flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-ivory-2; }
+[cmdk-item][data-selected="true"] { @apply bg-ink-4 text-ivory; }
+[cmdk-item][data-disabled="true"] { @apply opacity-40 cursor-default; }
+[cmdk-empty] { @apply text-mute text-sm text-center py-8; }
+
+/* recharts quiet */
+.recharts-cartesian-axis-tick text { fill: var(--color-mute); font-size: 11px; }
+.recharts-tooltip-cursor { stroke: var(--color-ink-4); }
