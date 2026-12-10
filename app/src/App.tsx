@@ -1,24 +1,25 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
-  IconCheck, IconX, IconMinus, IconArrowDownRight, IconBellRinging, IconReceipt, IconExternalLink, IconMoonStars, IconShieldCheck,
+  IconCheck, IconX, IconMinus, IconBellRinging, IconReceipt, IconExternalLink, IconMoonStars, IconShieldCheck,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog'
 import { Tip } from '@/components/ui/tooltip'
 import { BorderBeam } from '@/components/magic/border-beam'
 import { ShimmerButton } from '@/components/magic/shimmer-button'
-import { NumberTicker } from '@/components/magic/number-ticker'
 import { CommandPalette, type Cmd } from '@/components/command-palette'
 import { RulesDrawer, defaultRules, type Rules } from '@/components/rules-drawer'
 import { AppearanceMenu } from '@/components/appearance'
 import { FanChart } from '@/components/fan-chart'
 import { DailyChart } from '@/components/daily-chart'
 import { daily, history, intraday, mc, plan } from '@/data/nvda'
+import { useLivePrice } from '@/lib/live-price'
+import { nyNow } from '@/lib/market'
+import { LiveBadge, LivePrice } from '@/components/live'
 
 const last = daily[daily.length - 1]
 const prev = daily[daily.length - 2]
-const change = last.c - prev.c
 const orHigh = Math.max(...intraday.slice(0, 3).map((b) => b.h))
 const orLow = Math.min(...intraday.slice(0, 3).map((b) => b.l))
 const ma20 = daily.slice(-20).reduce((s, d) => s + d.c, 0) / 20
@@ -59,6 +60,8 @@ function Kpi({ label, value, sub, tone }: { label: string; value: React.ReactNod
 
 export default function App() {
   const [rules, setRules] = useState<Rules>(defaultRules)
+  const live = useLivePrice('NVDA')
+  const clock = nyNow()
   const shares = Math.floor(rules.maxLoss / plan.risk_per_share)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: السوق مغلق الآن. يعمل من 9:45 صباحاً بتوقيت نيويورك.`, icon: <c.icon size={18} /> })
 
@@ -69,7 +72,7 @@ export default function App() {
           <span className="grid size-10 place-items-center rounded-2xl bg-saffron text-ink"><IconMoonStars size={20} /></span>
           <div>
             <div className="text-lg font-semibold leading-tight">غرفة التداول</div>
-            <div className="text-xs text-mute">الثلاثاء 8 ديسمبر 2026 · السوق مغلق</div>
+            <div className="flex items-center gap-2 text-xs text-mute"><span>{clock.open ? 'السوق مفتوح' : 'السوق مغلق'} · نيويورك {clock.label}</span><LiveBadge live={live} /></div>
           </div>
         </div>
         <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} /></div>
@@ -95,13 +98,7 @@ export default function App() {
                 اختراق النطاق الافتتاحي لم يحدث، وحين أعادت آلة الزمن تشغيل الخطة عشرة آلاف مرة من شموع السهم نفسه، ضُرب الوقف قبل الهدف في سبع من كل عشر إعادات.
               </p>
             </div>
-            <div className="num text-end">
-              <div className="text-4xl font-light"><NumberTicker value={last.c} /></div>
-              <div className={`mt-1 flex items-center justify-end gap-1 text-sm ${change < 0 ? 'text-coral' : 'text-mint'}`}>
-                {change < 0 && <IconArrowDownRight size={16} />}{change >= 0 ? '+' : ''}{change.toFixed(2)} ({((change / prev.c) * 100).toFixed(2)}%)
-              </div>
-              <div className="mt-1 text-xs text-mute">إغلاق 4:00 بتوقيت نيويورك</div>
-            </div>
+            <LivePrice live={live} staticPrice={last.c} prevClose={prev.c} />
           </div>
 
           <div className="mt-6">
