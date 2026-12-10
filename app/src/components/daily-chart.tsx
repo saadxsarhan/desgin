@@ -29,12 +29,12 @@ export function DailyChart() {
             }}
           />
           <Bar dataKey="wick" barSize={1} isAnimationActive={false}>
-            {rows.map((r) => <Cell key={r.d} fill={r.up ? 'var(--color-mint)' : 'var(--color-coral)'} />)}
+            {rows.map((r) => <Cell key={r.d} fill={r.up ? 'var(--chart-up)' : 'var(--chart-stop)'} />)}
           </Bar>
           <Bar dataKey="body" isAnimationActive={false}>
-            {rows.map((r) => <Cell key={r.d} fill={r.up ? 'var(--color-mint)' : 'var(--color-coral)'} />)}
+            {rows.map((r) => <Cell key={r.d} fill={r.up ? 'var(--chart-up)' : 'var(--chart-stop)'} />)}
           </Bar>
-          <Line type="monotone" dataKey="ma20" stroke="var(--color-saffron)" strokeWidth={1.25} dot={false} connectNulls isAnimationActive={false} />
+          <Line type="monotone" dataKey="ma20" stroke="var(--chart-target)" strokeWidth={1.25} dot={false} connectNulls isAnimationActive={false} />
           <ReferenceLine y={low52} stroke="var(--color-mute)" strokeDasharray="2 4" label={{ value: 'أدنى 52 أسبوعاً', position: 'insideBottomLeft', fill: 'var(--color-mute)', fontSize: 11 }} />
         </ComposedChart>
       </ResponsiveContainer>

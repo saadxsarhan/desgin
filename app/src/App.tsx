@@ -11,6 +11,7 @@ import { ShimmerButton } from '@/components/magic/shimmer-button'
 import { NumberTicker } from '@/components/magic/number-ticker'
 import { CommandPalette, type Cmd } from '@/components/command-palette'
 import { RulesDrawer, defaultRules, type Rules } from '@/components/rules-drawer'
+import { AppearanceMenu } from '@/components/appearance'
 import { FanChart } from '@/components/fan-chart'
 import { DailyChart } from '@/components/daily-chart'
 import { daily, history, intraday, mc, plan } from '@/data/nvda'
@@ -73,6 +74,7 @@ export default function App() {
         </div>
         <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} /></div>
         <div className="flex items-center gap-2">
+          <AppearanceMenu />
           <RulesDrawer rules={rules} onChange={setRules} />
           <Tip label="كل الأوامر تجريبية حتى تغيّر ذلك في قواعدك"><span className="inline-flex items-center gap-1.5 rounded-full bg-mint/10 px-3 py-1.5 text-xs text-mint"><IconShieldCheck size={14} /> {rules.paper ? 'ورقي' : 'حقيقي'}</span></Tip>
         </div>
@@ -80,7 +82,7 @@ export default function App() {
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <article className="relative overflow-hidden rounded-hero bg-ink-2 p-6 sm:p-8">
-          <BorderBeam color="var(--color-coral)" />
+          <BorderBeam color="var(--chart-stop)" />
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-3 text-sm text-mute">

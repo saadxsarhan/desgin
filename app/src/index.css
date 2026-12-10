@@ -57,3 +57,36 @@ body {
 /* recharts quiet */
 .recharts-cartesian-axis-tick text { fill: var(--color-mute); font-size: 11px; }
 .recharts-tooltip-cursor { stroke: var(--color-ink-4); }
+
+/* Light theme: paper white, green ink. Tailwind v4 utilities read these variables, so the whole page and the charts follow. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --color-ink: #f7f6f1;
+  --color-ink-2: #ffffff;
+  --color-ink-3: #ebe9e1;
+  --color-ink-4: #d6d3c7;
+  --color-ivory: #10201e;
+  --color-ivory-2: #2f433f;
+  --color-mute: #5e7570;
+  --color-saffron: #a9731a;
+  --color-saffron-2: #8c5e12;
+  --color-coral: #b8513c;
+  --color-mint: #1e7f60;
+}
+html[data-theme="light"] body {
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, rgba(169,115,26,.10), transparent 60%),
+    radial-gradient(900px 500px at 0% 110%, rgba(30,127,96,.08), transparent 60%);
+}
+
+/* Accent choices. Dark values first, light values below. */
+html[data-accent="mint"] { --color-saffron: #6fcfae; --color-saffron-2: #a4e6cf; }
+html[data-accent="rose"] { --color-saffron: #e99aa6; --color-saffron-2: #f5c3cb; }
+html[data-accent="sky"] { --color-saffron: #8cc5ea; --color-saffron-2: #bcdff5; }
+html[data-theme="light"][data-accent="mint"] { --color-saffron: #1e7f60; --color-saffron-2: #166349; }
+html[data-theme="light"][data-accent="rose"] { --color-saffron: #b0445a; --color-saffron-2: #8e3447; }
+html[data-theme="light"][data-accent="sky"] { --color-saffron: #2a6f9e; --color-saffron-2: #1f567b; }
+
+/* Semantic chart colors stay fixed across accents. */
+:root { --chart-target: #e9b94a; --chart-stop: #ee8e7b; --chart-up: #7fd6b5; }
+html[data-theme="light"] { --chart-target: #a9731a; --chart-stop: #b8513c; --chart-up: #1e7f60; }
