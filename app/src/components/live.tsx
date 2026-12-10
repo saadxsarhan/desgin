@@ -16,7 +16,7 @@ const fixes: Record<string, string> = {
 }
 
 export function LiveBadge({ live }: { live: Live }) {
-  if (live.state === 'static') return <span className="rounded-full bg-ink-3 px-2 py-0.5">بيانات 8 ديسمبر</span>
+  if (live.state === 'static') return <span className="rounded-full bg-ink-3 px-2 py-0.5">آخر إغلاق محفوظ</span>
   if (live.state === 'waiting') return <span className="rounded-full bg-ink-3 px-2 py-0.5">يتصل بأبيان</span>
   if (live.state === 'paused') return <span className="rounded-full bg-ink-3 px-2 py-0.5">التحديث متوقف حتى 4:00 صباحاً نيويورك</span>
   if (live.state === 'error') return <Tip label={fixes[live.code] ?? `تعذّر التحديث (${live.code}). يُعاد تلقائياً.`}><span className="inline-flex items-center gap-1 rounded-full bg-coral/15 px-2 py-0.5 text-coral"><IconPlugConnectedX size={12} /> بلا تحديث</span></Tip>
