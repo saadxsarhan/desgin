@@ -17,6 +17,8 @@ import { daily, history, intraday, mc, plan } from '@/data/nvda'
 import { useLivePrice } from '@/lib/live-price'
 import { nyNow, sessionName } from '@/lib/market'
 import { LiveBadge, LivePrice } from '@/components/live'
+import { StockView } from '@/components/stock-view'
+import { useSymbolRoute, useUniverse } from '@/lib/universe'
 
 const last = daily[daily.length - 1]
 const prev = daily[daily.length - 2]
@@ -60,7 +62,10 @@ function Kpi({ label, value, sub, tone }: { label: string; value: React.ReactNod
 
 export default function App() {
   const [rules, setRules] = useState<Rules>(defaultRules)
-  const live = useLivePrice('NVDA')
+  const [symbol, go] = useSymbolRoute('NVDA')
+  const universe = useUniverse()
+  const stocks = universe?.stocks ?? []
+  const live = useLivePrice(symbol === 'NVDA' ? 'NVDA' : '')
   const clock = nyNow()
   const shares = Math.floor(rules.maxLoss / plan.risk_per_share)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: السوق مغلق الآن. يعمل من 9:45 صباحاً بتوقيت نيويورك.`, icon: <c.icon size={18} /> })
@@ -75,7 +80,7 @@ export default function App() {
             <div className="flex items-center gap-2 text-xs text-mute"><span>{sessionName[clock.session]} · نيويورك {clock.label}</span><LiveBadge live={live} /></div>
           </div>
         </div>
-        <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} /></div>
+        <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} stocks={stocks} onPick={go} current={symbol} /></div>
         <div className="flex items-center gap-2">
           <AppearanceMenu />
           <RulesDrawer rules={rules} onChange={setRules} />
@@ -83,6 +88,9 @@ export default function App() {
         </div>
       </header>
 
+      {symbol !== 'NVDA' ? (
+        <StockView key={symbol} symbol={symbol} stock={stocks.find((x) => x.s === symbol)} builtAt={universe?.meta.built_at ?? ''} />
+      ) : (<>
       <section className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <article className="relative overflow-hidden rounded-hero bg-ink-2 p-6 sm:p-8">
           <BorderBeam color="var(--chart-stop)" />
@@ -180,7 +188,7 @@ export default function App() {
             <h2 className="text-base font-semibold">ثلاثة أشهر، شمعة لكل يوم</h2>
             <span className="text-xs text-mute">الخط الذهبي متوسط 20 يوماً</span>
           </div>
-          <div className="mt-4"><DailyChart /></div>
+          <div className="mt-4"><DailyChart bars={[...daily]} low52={124.5} label="شموع إنفيديا اليومية لثلاثة أشهر، من 243 إلى 131، تحت متوسط عشرين يوماً" /></div>
         </article>
         <article className="rounded-hero bg-ink-2/60 p-6">
           <h2 className="text-base font-semibold">ما يحرّك السهم</h2>
@@ -197,8 +205,10 @@ export default function App() {
         </article>
       </section>
 
+      </>)}
+
       <footer className="mt-10 text-xs leading-relaxed text-mute">
-        بيانات Yahoo Finance المجانية، متأخرة وغير رسمية. أدوات تعليمية تقرأ وتحسب، لا نصيحة مالية. لا يُوضع أمر إلا بعد موافقة مدير المخاطر ونعم صريحة منك.
+        {universe?.meta.count ? `قاعدة التحليل: ${universe.meta.count} سهماً، حُسبت ${universe.meta.built_at.slice(0, 16).replace('T', ' ')} بالتوقيت العالمي. ` : ''}بيانات Yahoo Finance المجانية، متأخرة وغير رسمية. أدوات تعليمية تقرأ وتحسب، لا نصيحة مالية. لا يُوضع أمر إلا بعد موافقة مدير المخاطر ونعم صريحة منك.
       </footer>
     </main>
   )

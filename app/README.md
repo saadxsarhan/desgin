@@ -11,3 +11,15 @@ pnpm build    # dist/
 ```
 
 Data in `src/data/nvda.ts` was generated from the skills' outputs in `../trader/` and Yahoo's free delayed chart data. Not financial advice.
+
+## Any stock
+
+Press ⌘K (or Ctrl+K) and type a ticker or company name. Each stock page shows the live Abyan price and Shariah screening (through the page's own connector grant, no Claude session involved), three months of daily candles, moving averages, RSI, ATR, and the scanner's setups.
+
+The technical data comes from `public/data/universe.json` and `public/data/bars.json`, built by:
+
+```bash
+python3 scripts/build_universe.py --top 520   # ~4 minutes, standard library only
+```
+
+It takes the first N US common stocks from the SEC's company list, fetches six months of daily bars from Yahoo, and keeps those priced above $3 with at least $5M traded a day. Routes are plain hashes: `#sym-AAPL`.

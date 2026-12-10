@@ -28,20 +28,22 @@ export function LiveBadge({ live }: { live: Live }) {
   )
 }
 
-export function LivePrice({ live, staticPrice, prevClose }: { live: Live; staticPrice: number; prevClose: number }) {
+export function LivePrice({ live, staticPrice, prevClose, staticLabel = 'إغلاق الثلاثاء 8 ديسمبر، 4:00 نيويورك', sinceLabel = 'التغير منذ آخر إغلاق محفوظ' }: { live: Live; staticPrice: number; prevClose: number; staticLabel?: string; sinceLabel?: string }) {
   const price = 'price' in live && live.price ? live.price : staticPrice
   const isLive = live.state === 'live' || (('price' in live) && !!live.price)
-  const base = isLive ? staticPrice : prevClose
+  const base = (isLive ? staticPrice : prevClose) || price || 1
   const change = price - base
   const at = 'at' in live && live.at ? fmtTime.format(new Date(live.at)) : null
   return (
     <div className="num text-end">
-      <div className="text-4xl font-light"><NumberTicker key={price} value={price} /></div>
-      <div className={`mt-1 flex items-center justify-end gap-1 text-sm ${change < 0 ? 'text-coral' : 'text-mint'}`}>
-        {change < 0 ? <IconArrowDownRight size={16} /> : <IconArrowUpRight size={16} />}{change >= 0 ? '+' : ''}{change.toFixed(2)} ({((change / base) * 100).toFixed(2)}%)
-      </div>
+      <div className="text-4xl font-light">{price ? <NumberTicker key={price} value={price} /> : <span className="text-mute">—</span>}</div>
+      {price > 0 && staticPrice > 0 && (
+        <div className={`mt-1 flex items-center justify-end gap-1 text-sm ${change < 0 ? 'text-coral' : 'text-mint'}`}>
+          {change < 0 ? <IconArrowDownRight size={16} /> : <IconArrowUpRight size={16} />}{change >= 0 ? '+' : ''}{change.toFixed(2)} ({((change / base) * 100).toFixed(2)}%)
+        </div>
+      )}
       <div className="mt-1 text-xs text-mute">
-        {isLive ? `قيمة أبيان الإرشادية · ${at ? `حُدّثت ${at} نيويورك` : ''} · التغير منذ إغلاق 8 ديسمبر` : 'إغلاق الثلاثاء 8 ديسمبر، 4:00 نيويورك'}
+        {isLive ? `قيمة أبيان الإرشادية${at ? ` · حُدّثت ${at} نيويورك` : ''}${staticPrice ? ` · ${sinceLabel}` : ''}` : staticLabel}
       </div>
     </div>
   )

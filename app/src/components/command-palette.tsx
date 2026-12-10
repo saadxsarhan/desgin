@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { searchStocks, type Stock } from '@/lib/universe'
 import { Command } from 'cmdk'
 import * as Dialog from '@radix-ui/react-dialog'
 import {
   IconRadar2, IconNews, IconDoorEnter, IconDoorExit, IconHourglassHigh, IconWallet, IconShieldCheck,
-  IconBuildingBank, IconBellRinging, IconReportAnalytics, IconGavel, IconSearch,
+  IconBuildingBank, IconBellRinging, IconReportAnalytics, IconGavel, IconSearch, IconChartCandle,
 } from '@tabler/icons-react'
 
 export type Cmd = { id: string; title: string; hint: string; icon: typeof IconRadar2; group: 'سلسلة الصفقة' | 'أثناء الصفقة' | 'على جدول' }
@@ -22,8 +23,12 @@ export const commands: Cmd[] = [
   { id: 'pelosi', title: 'صفقات الكونغرس', hint: 'trader-pelosi', icon: IconGavel, group: 'على جدول' },
 ]
 
-export function CommandPalette({ onRun }: { onRun: (c: Cmd) => void }) {
+export function CommandPalette({ onRun, stocks, onPick, current }: { onRun: (c: Cmd) => void; stocks: Stock[]; onPick: (symbol: string) => void; current: string }) {
   const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const hits = searchStocks(stocks, q)
+  const typed = q.trim().toUpperCase()
+  const typedIsNew = /^[A-Z.-]{1,6}$/.test(typed) && !hits.some((h) => h.s === typed)
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if ((e.key === 'k' || e.key === 'ن') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setOpen((o) => !o) }
@@ -39,7 +44,7 @@ export function CommandPalette({ onRun }: { onRun: (c: Cmd) => void }) {
         className="flex h-10 w-full max-w-md items-center gap-3 rounded-full border border-ink-4 bg-ink-2/70 px-4 text-sm text-mute hover:border-mute/40 hover:text-ivory-2"
       >
         <IconSearch size={16} />
-        <span className="flex-1 text-start">اكتب أمراً أو اسم مهارة</span>
+        <span className="flex-1 text-start">ابحث عن سهم أو اكتب أمراً · الحالي <span dir="ltr" className="num text-ivory">{current}</span></span>
         <kbd className="rounded-md border border-ink-4 px-1.5 py-0.5 text-[11px] text-ivory-2">⌘K</kbd>
       </button>
       <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -47,15 +52,32 @@ export function CommandPalette({ onRun }: { onRun: (c: Cmd) => void }) {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm" />
           <Dialog.Content className="fixed start-1/2 top-[18vh] z-50 w-[min(92vw,38rem)] translate-x-1/2 overflow-hidden rounded-3xl border border-ink-4 bg-ink-2 shadow-2xl shadow-black/50 outline-none">
             <Dialog.Title className="sr-only">قائمة الأوامر</Dialog.Title>
-            <Command label="قائمة الأوامر" loop>
+            <Command label="قائمة الأوامر" loop shouldFilter={false}>
               <div className="border-b border-ink-4">
-                <Command.Input placeholder="ماذا تريد أن تفعل؟" autoFocus />
+                <Command.Input placeholder="رمز السهم أو اسم الشركة، أو أمر" autoFocus value={q} onValueChange={setQ} />
               </div>
               <Command.List>
-                <Command.Empty>لا أمر بهذا الاسم. جرّب "مسح" أو "مخاطر".</Command.Empty>
+                <Command.Group heading={q ? 'أسهم' : 'الأكثر تداولاً'}>
+                  {hits.map((st) => (
+                    <Command.Item key={st.s} value={`stock-${st.s}`} onSelect={() => { setOpen(false); setQ(''); onPick(st.s) }}>
+                      <IconChartCandle size={18} className="text-saffron" />
+                      <span dir="ltr" className="num w-16 font-semibold">{st.s}</span>
+                      <span className="flex-1 truncate text-ivory-2">{st.n}</span>
+                      <span dir="ltr" className={`num text-xs ${st.chg < 0 ? 'text-coral' : 'text-mint'}`}>{st.chg > 0 ? '+' : ''}{st.chg}%</span>
+                    </Command.Item>
+                  ))}
+                  {typedIsNew && (
+                    <Command.Item value={`stock-new-${typed}`} onSelect={() => { setOpen(false); setQ(''); onPick(typed) }}>
+                      <IconChartCandle size={18} className="text-mute" />
+                      <span dir="ltr" className="num w-16 font-semibold">{typed}</span>
+                      <span className="flex-1 text-mute">خارج قاعدة التحليل: السعر والتصنيف الشرعي من أبيان فقط</span>
+                    </Command.Item>
+                  )}
+                </Command.Group>
+                <Command.Empty>لا شيء بهذا الاسم.</Command.Empty>
                 {groups.map((g) => (
                   <Command.Group key={g} heading={g}>
-                    {commands.filter((c) => c.group === g).map((c) => (
+                    {commands.filter((c) => c.group === g && (!q || `${c.title} ${c.hint}`.toLowerCase().includes(q.toLowerCase()))).map((c) => (
                       <Command.Item key={c.id} value={`${c.title} ${c.hint}`} onSelect={() => { setOpen(false); onRun(c) }}>
                         <c.icon size={18} className="text-saffron" />
                         <span className="flex-1">{c.title}</span>

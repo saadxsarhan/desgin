@@ -49,7 +49,7 @@ export function useLivePrice(symbol: string): Live {
     const tick = () => { if (stopped) return; nyNow().open ? start() : stop() }
 
     const use = window.claude?.use
-    if (typeof use !== 'function') return
+    if (!symbol || typeof use !== 'function') return
     use('mcp').then((got) => {
       if (stopped || !got) return
       ns = got
@@ -59,4 +59,41 @@ export function useLivePrice(symbol: string): Live {
     return () => { stopped = true; window.clearInterval(timer); unsub?.() }
   }, [symbol])
   return live
+}
+
+export type Shariah =
+  | { state: 'static' }
+  | { state: 'waiting' }
+  | { state: 'none' }
+  | { state: 'error'; code: string }
+  | { state: 'ok'; status: string; compliant: boolean; rank?: string; name?: string; date?: string; business?: number; debt?: number; invest?: number }
+
+// Shariah screening from the viewer's Abyan connector, cached for a day: it changes rarely.
+export function useShariah(symbol: string): Shariah {
+  const [s, setS] = useState<Shariah>({ state: 'static' })
+  useEffect(() => {
+    let unsub: (() => void) | null = null
+    let stopped = false
+    const use = window.claude?.use
+    if (!symbol || typeof use !== 'function') return
+    setS({ state: 'waiting' })
+    use('mcp').then((ns) => {
+      if (stopped || !ns) { setS({ state: 'static' }); return }
+      unsub = ns.watchTool(SERVER, 'get_shariah_status', { symbol }, (ev) => {
+        if (ev.type === 'data') {
+          const p = ev.result.payload as Record<string, unknown> | null | undefined
+          if (!p || !p.shariah_status) { setS({ state: 'none' }); return }
+          const t = (p.tests ?? {}) as Record<string, Record<string, number>>
+          setS({
+            state: 'ok', status: String(p.shariah_status), compliant: Boolean(p.is_shariah_compliant), rank: p.compliance_ranking ? String(p.compliance_ranking) : undefined,
+            name: p.company_name ? String(p.company_name) : undefined, date: p.report_date ? String(p.report_date) : undefined,
+            business: t.business_activity?.non_halal_business_activity_percentage, debt: t.interest_bearing_debt?.ratio, invest: t.interest_bearing_investments?.ratio,
+          })
+        } else if (ev.error.code === 'tool_error') setS({ state: 'none' })
+        else setS({ state: 'error', code: ev.error.code })
+      }, { cache: { staleTime: 24 * 60 * 60_000, gcTime: 7 * 24 * 60 * 60_000 } })
+    }).catch(() => setS({ state: 'static' }))
+    return () => { stopped = true; unsub?.() }
+  }, [symbol])
+  return s
 }
