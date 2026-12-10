@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { nyNow } from './market'
 
-// The page itself asks the viewer's Abyan connector for the price, through the artifact's mcp capability.
+// The page itself asks the viewer's Abyan connector for the price, through the artifact's mcp capability, in pre-market, regular and after-hours sessions.
 // No Claude session is involved: it costs the viewer nothing but the connector call.
 type Use = (name: string) => Promise<McpNs | null>
 type McpNs = {

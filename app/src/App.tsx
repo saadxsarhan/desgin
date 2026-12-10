@@ -15,7 +15,7 @@ import { FanChart } from '@/components/fan-chart'
 import { DailyChart } from '@/components/daily-chart'
 import { daily, history, intraday, mc, plan } from '@/data/nvda'
 import { useLivePrice } from '@/lib/live-price'
-import { nyNow } from '@/lib/market'
+import { nyNow, sessionName } from '@/lib/market'
 import { LiveBadge, LivePrice } from '@/components/live'
 
 const last = daily[daily.length - 1]
@@ -72,7 +72,7 @@ export default function App() {
           <span className="grid size-10 place-items-center rounded-2xl bg-saffron text-ink"><IconMoonStars size={20} /></span>
           <div>
             <div className="text-lg font-semibold leading-tight">غرفة التداول</div>
-            <div className="flex items-center gap-2 text-xs text-mute"><span>{clock.open ? 'السوق مفتوح' : 'السوق مغلق'} · نيويورك {clock.label}</span><LiveBadge live={live} /></div>
+            <div className="flex items-center gap-2 text-xs text-mute"><span>{sessionName[clock.session]} · نيويورك {clock.label}</span><LiveBadge live={live} /></div>
           </div>
         </div>
         <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} /></div>

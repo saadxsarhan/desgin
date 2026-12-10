@@ -2,6 +2,7 @@ import { IconArrowDownRight, IconArrowUpRight, IconPlugConnectedX } from '@table
 import { NumberTicker } from '@/components/magic/number-ticker'
 import { Tip } from '@/components/ui/tooltip'
 import type { Live } from '@/lib/live-price'
+import { nyNow } from '@/lib/market'
 
 const fmtTime = new Intl.DateTimeFormat('ar-SA', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' })
 
@@ -17,12 +18,12 @@ const fixes: Record<string, string> = {
 export function LiveBadge({ live }: { live: Live }) {
   if (live.state === 'static') return <span className="rounded-full bg-ink-3 px-2 py-0.5">بيانات 8 ديسمبر</span>
   if (live.state === 'waiting') return <span className="rounded-full bg-ink-3 px-2 py-0.5">يتصل بأبيان</span>
-  if (live.state === 'paused') return <span className="rounded-full bg-ink-3 px-2 py-0.5">التحديث متوقف حتى الافتتاح</span>
+  if (live.state === 'paused') return <span className="rounded-full bg-ink-3 px-2 py-0.5">التحديث متوقف حتى 4:00 صباحاً نيويورك</span>
   if (live.state === 'error') return <Tip label={fixes[live.code] ?? `تعذّر التحديث (${live.code}). يُعاد تلقائياً.`}><span className="inline-flex items-center gap-1 rounded-full bg-coral/15 px-2 py-0.5 text-coral"><IconPlugConnectedX size={12} /> بلا تحديث</span></Tip>
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/10 px-2 py-0.5 text-mint">
       <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-mint opacity-60 motion-reduce:hidden" /><span className="relative inline-flex size-2 rounded-full bg-mint" /></span>
-      مباشر كل دقيقة
+      مباشر كل دقيقة{nyNow().session === 'regular' ? '' : nyNow().session === 'pre' ? ' · قبل الافتتاح' : ' · بعد الإغلاق'}
     </span>
   )
 }
