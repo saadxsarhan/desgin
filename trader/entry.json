@@ -1,22 +1,22 @@
 {
   "created_by": "trader-entry",
-  "symbol": "NVDA",
+  "symbol": "AMD",
   "setup": "orb",
   "side": "buy",
-  "date": "2026-12-08",
+  "date": "2026-12-10",
   "status": "expired",
   "time": null,
   "bar_start": null,
   "bar_index": null,
   "price": null,
-  "level": 132.93,
+  "level": 443.22,
   "interval": "5m",
   "opening_range": {
-    "high": 132.93,
-    "low": 130.64,
+    "high": 443.22,
+    "low": 427.8,
     "minutes": 15
   },
   "source": "yahoo",
-  "checked_at": "2026-12-08T21:26:18Z",
-  "reason": "no close above the range high $132.93 by 15:30, the last time for a new entry"
+  "checked_at": "2026-12-10T21:00:00Z",
+  "reason": "no close above the range high $443.22 by 15:30, the last time for a new entry"
 }
