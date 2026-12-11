@@ -8,6 +8,9 @@ import { AppearanceMenu } from '@/components/appearance'
 import { StockView, type NewsItem } from '@/components/stock-view'
 import { useSymbolRoute, useUniverse } from '@/lib/universe'
 import { nyNow, sessionName } from '@/lib/market'
+import { PaperContext, usePaperEngine, usePaperStore } from '@/lib/paper'
+import { usePrices } from '@/lib/live-price'
+import { PaperBook } from '@/components/paper-book'
 
 // Headlines the news skill read in the chat for NVDA on 2026-12-08. Other symbols get theirs the same way, on request.
 const nvdaNews: NewsItem[] = [
@@ -23,9 +26,14 @@ export default function App() {
   const universe = useUniverse()
   const stocks = universe?.stocks ?? []
   const clock = nyNow()
+  const paper = usePaperStore()
+  const openSymbols = paper.state.trades.filter((t) => t.status === 'open').map((t) => t.symbol)
+  const prices = usePrices(openSymbols)
+  usePaperEngine(paper, prices)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: يعمل في المحادثة. اطلبه هناك باسم السهم.`, icon: <c.icon size={18} /> })
 
   return (
+    <PaperContext.Provider value={paper}>
     <main className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8">
       <header className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
@@ -53,9 +61,12 @@ export default function App() {
         newsNote={symbol === 'NVDA' ? 'تقرير فصلي متأخر وضعف جوهري في الرقابة. خطر فجوة ليلية' : undefined}
       />
 
+      <section className="mt-6"><PaperBook prices={prices} defaultCash={rules.budget} /></section>
+
       <footer className="mt-10 text-xs leading-relaxed text-mute">
         {universe?.meta.count ? `قاعدة التحليل: ${universe.meta.count} سهماً، حُسبت ${universe.meta.built_at.slice(0, 16).replace('T', ' ')} بالتوقيت العالمي. ` : ''}بيانات Yahoo Finance المجانية، متأخرة وغير رسمية. أدوات تعليمية تقرأ وتحسب، لا نصيحة مالية. لا يُوضع أمر إلا بعد موافقة مدير المخاطر ونعم صريحة منك.
       </footer>
     </main>
+    </PaperContext.Provider>
   )
 }

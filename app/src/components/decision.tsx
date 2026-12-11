@@ -9,6 +9,9 @@ import { barClock, verdictAr, type Analysis } from '@/lib/timemachine'
 import type { Rules } from '@/components/rules-drawer'
 import { decisionError } from '@/lib/confidence'
 import { Tip } from '@/components/ui/tooltip'
+import { usePaper } from '@/lib/paper'
+import { nyNow } from '@/lib/market'
+import { useState } from 'react'
 
 type Status = 'done' | 'blocked' | 'skipped'
 const StatusIcon = ({ s }: { s: Status }) =>
@@ -30,8 +33,25 @@ export function ladder(a: Analysis, rules: Rules, newsNote?: string) {
   return steps
 }
 
-export function DecisionHero({ symbol, a, rules, header, price }: { symbol: string; a: Analysis; rules: Rules; header: React.ReactNode; price: React.ReactNode }) {
+export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { symbol: string; a: Analysis; rules: Rules; header: React.ReactNode; price: React.ReactNode; livePrice?: number }) {
   const sim = a.sim
+  const paper = usePaper()
+  const [confirmOff, setConfirmOff] = useState(false)
+  const session = nyNow().session
+  const alreadyOpen = paper?.state.trades.some((t) => t.status === 'open' && t.symbol === symbol)
+  const fill = livePrice && session !== 'closed' ? livePrice : a.plan.entry
+  const paperRisk = fill - a.plan.stop
+  const paperQty = paperRisk > 0 ? Math.min(a.budget.shares || 0, Math.floor(rules.maxLoss / paperRisk)) : 0
+  const offRules = !a.risk.pass
+  const openPaper = async () => {
+    if (!paper || !paper.state.ready) return toast.error('الدفتر الورقي غير جاهز')
+    if (!paper.state.settings) return toast.error('حدّد رأس مال الدفتر الورقي أولاً', { description: 'من بطاقة الدفتر الورقي أسفل الصفحة.' })
+    if (paperQty < 1) return toast.error('لا كمية تناسب أقصى خسارة عند هذا السعر')
+    if (offRules && !confirmOff) { setConfirmOff(true); return }
+    await paper.open({ symbol, qty: paperQty, entry: Math.round(fill * 100) / 100, stop: a.plan.stop, target: a.plan.target, flagged: offRules ? 'خارج القواعد' : undefined })
+    setConfirmOff(false)
+    toast.success('فُتح مركز ورقي', { description: `${paperQty} ${symbol} عند ${fill.toFixed(2)}، وقف ${a.plan.stop}، هدف ${a.plan.target}. يتابعه الدفتر بسعر أبيان.` })
+  }
   const fan = sim ? sim.bands.map((b, j) => ({ t: barClock(a.entry.bar + j), p5: b[0], p25: b[1], p50: b[2], p75: b[3], p95: b[4] })) : []
   const shares = a.budget.shares
   return (
@@ -88,6 +108,17 @@ export function DecisionHero({ symbol, a, rules, header, price }: { symbol: stri
                 <DialogClose asChild><Button className="flex-1" onClick={() => (a.risk.pass ? toast.success('مدير المخاطر: مقبول', { description: 'ضمن حدودك. الإرسال الفعلي يتم من المحادثة عبر الوسيط وبنعم صريحة منك.' }) : toast.error('مدير المخاطر: مرفوض', { description: a.risk.reasons.join('، ') + '. لم يُرسل شيء.' }))}>أرسل للفحص</Button></DialogClose>
                 <DialogClose asChild><Button variant="ghost">أغلق</Button></DialogClose>
               </div>
+              {paper && (
+                <div className="mt-3 rounded-2xl border border-ink-4 p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-medium">صفقة ورقية بلا وسيط</div>
+                      <div className="num mt-0.5 text-xs text-mute">{alreadyOpen ? 'لديك مركز ورقي مفتوح على هذا السهم.' : paperQty >= 1 ? `${paperQty} سهم عند ${fill.toFixed(2)}${livePrice && session !== 'closed' ? ' (سعر أبيان الآن)' : ' (سعر الخطة)'} · خسارة عند الوقف $${(paperQty * paperRisk).toFixed(2)}` : 'لا كمية تناسب أقصى خسارة عند هذا السعر.'}{offRules ? ' · مدير المخاطر يرفضها الآن' : ''}</div>
+                    </div>
+                    <Button variant={offRules ? 'danger' : 'quiet'} size="sm" disabled={!!alreadyOpen || paperQty < 1} onClick={openPaper}>{offRules ? (confirmOff ? 'تأكيد: افتح خارج القواعد' : 'افتح خارج القواعد') : 'افتح ورقياً'}</Button>
+                  </div>
+                </div>
+              )}
             </DialogContent>
           </Dialog>
         )}

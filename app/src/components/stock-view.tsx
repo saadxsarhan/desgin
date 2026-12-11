@@ -64,7 +64,7 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
       <section className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         {a ? (
           <>
-            <DecisionHero symbol={symbol} a={a} rules={rules} header={header} price={price} />
+            <DecisionHero symbol={symbol} a={a} rules={rules} header={header} price={price} livePrice={'price' in live && live.price ? live.price : undefined} />
             <Ladder steps={ladder(a, rules, newsNote ?? (nw?.data?.sentiment ? `${nw.data.items.length} عنواناً، ميول ${nw.data.sentiment.index > 0 ? '+' : ''}${nw.data.sentiment.index.toFixed(0)}. الإفصاحات تُقرأ في المحادثة` : undefined))} />
           </>
         ) : (

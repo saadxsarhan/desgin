@@ -97,3 +97,33 @@ export function useShariah(symbol: string): Shariah {
   }, [symbol])
   return s
 }
+
+// Prices for several symbols at once (open paper positions). One watch per symbol, polled every minute in any session.
+export type PriceMap = Record<string, { price: number; at: number }>
+export function usePrices(symbols: string[]): PriceMap {
+  const [map, setMap] = useState<PriceMap>({})
+  const key = symbols.slice().sort().join(',')
+  useEffect(() => {
+    const list = key ? key.split(',') : []
+    if (!list.length) return
+    let ns: McpNs | null = null
+    const unsubs: (() => void)[] = []
+    let stopped = false
+    const use = window.claude?.use
+    if (typeof use !== 'function') return
+    use('mcp').then((got) => {
+      if (stopped || !got) return
+      ns = got
+      for (const sym of list) {
+        unsubs.push(ns.watchTool(SERVER, TOOL, { symbol: sym }, (ev) => {
+          if (ev.type !== 'data') return
+          const p = Number((ev.result.payload as { fmv?: string | number } | undefined)?.fmv)
+          if (!Number.isFinite(p)) return
+          setMap((m) => ({ ...m, [sym]: { price: p, at: ev.result.cache?.storedAt ?? Date.now() } }))
+        }, { refetchInterval: EVERY_MS, cache: { staleTime: EVERY_MS - 5_000, gcTime: 6 * 60 * 60_000 } }))
+      }
+    }).catch(() => {})
+    return () => { stopped = true; unsubs.forEach((u) => u()) }
+  }, [key])
+  return map
+}

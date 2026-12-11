@@ -27,3 +27,7 @@ It takes the first N US common stocks from the SEC's company list, fetches six m
 ## Time machine for every stock
 
 `scripts/build_intraday.py` fetches 60 days of 5-minute bars for every universe symbol and packs them into `public/data/intraday/` (about 24 MB in 20 shards, not committed; run the script to regenerate). `src/lib/timemachine.ts` is a port of the trader-timemachine, entry, exit, budget and risk rules: the page rebuilds the latest session's opening range, the entry, the plan, 10,000 replays and the history for the selected stock in the browser.
+
+## Paper book
+
+`src/lib/paper.ts` keeps a broker-less paper ledger per viewer in the artifact's `db` (private path `data/users/<id>`), falling back to localStorage when the page runs outside claude.ai. A trade opens from any ticket, is marked every minute with the Abyan price of its symbol, and closes at the stop, the target, 15:55 New York, or late on the next visit. Trades opened while the risk manager says no are kept but flagged.
