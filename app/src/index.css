@@ -27,6 +27,8 @@
 
 :root { color-scheme: dark; }
 
+/* Direction and theme live on the real root too, so the page survives being wrapped in another document. */
+html { direction: rtl; }
 html, body, #root { min-height: 100%; }
 body {
   @apply bg-ink text-ivory font-sans antialiased;

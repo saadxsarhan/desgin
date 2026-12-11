@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { IconMoonStars, IconShieldCheck } from '@tabler/icons-react'
 import { Tip } from '@/components/ui/tooltip'
@@ -21,7 +21,8 @@ const nvdaNews: NewsItem[] = [
 ]
 
 export default function App() {
-  const [rules, setRules] = useState<Rules>(defaultRules)
+  const [rules, setRules] = useState<Rules>(() => { try { return { ...defaultRules, ...JSON.parse(localStorage.getItem('trading-room.rules') || '{}') } } catch { return defaultRules } })
+  useEffect(() => { try { localStorage.setItem('trading-room.rules', JSON.stringify(rules)) } catch { /* private mode */ } }, [rules])
   const [symbol, go] = useSymbolRoute('NVDA')
   const universe = useUniverse()
   const stocks = universe?.stocks ?? []

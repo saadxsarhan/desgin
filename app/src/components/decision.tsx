@@ -45,10 +45,9 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
   const offRules = !a.risk.pass
   const openPaper = async () => {
     if (!paper || !paper.state.ready) return toast.error('الدفتر الورقي غير جاهز')
-    if (!paper.state.settings) return toast.error('حدّد رأس مال الدفتر الورقي أولاً', { description: 'من بطاقة الدفتر الورقي أسفل الصفحة.' })
     if (paperQty < 1) return toast.error('لا كمية تناسب أقصى خسارة عند هذا السعر')
     if (offRules && !confirmOff) { setConfirmOff(true); return }
-    await paper.open({ symbol, qty: paperQty, entry: Math.round(fill * 100) / 100, stop: a.plan.stop, target: a.plan.target, flagged: offRules ? 'خارج القواعد' : undefined })
+    await paper.open({ symbol, qty: paperQty, entry: Math.round(fill * 100) / 100, stop: a.plan.stop, target: a.plan.target, flagged: offRules ? 'خارج القواعد' : undefined }, rules.budget)
     setConfirmOff(false)
     toast.success('فُتح مركز ورقي', { description: `${paperQty} ${symbol} عند ${fill.toFixed(2)}، وقف ${a.plan.stop}، هدف ${a.plan.target}. يتابعه الدفتر بسعر أبيان.` })
   }

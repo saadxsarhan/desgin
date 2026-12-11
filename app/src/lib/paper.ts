@@ -77,9 +77,9 @@ export function usePaperStore() {
       const settings = { startCash, since: Date.now() }
       await save(settings, [], [], state.trades.map((t) => t.id))
     },
-    open: async (t: Omit<PaperTrade, 'id' | 'openedAt' | 'day' | 'status'>) => {
+    open: async (t: Omit<PaperTrade, 'id' | 'openedAt' | 'day' | 'status'>, defaultCash: number) => {
       const trade: PaperTrade = { ...t, id: `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, openedAt: Date.now(), day: nyDay(), status: 'open' }
-      const settings = state.settings ?? { startCash: 5000, since: Date.now() }
+      const settings = state.settings ?? { startCash: defaultCash, since: Date.now() }
       await save(settings, [trade, ...state.trades], [trade])
       return trade
     },
