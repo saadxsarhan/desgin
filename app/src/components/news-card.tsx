@@ -44,7 +44,7 @@ export function NewsCard({ symbol, news, builtAt, loading }: { symbol: string; n
         <>
           <div className="mt-4"><SentimentGauge s={news.sentiment} /></div>
           <ul className="mt-2 divide-y divide-ink-3">
-            {news.items.slice(0, 8).map((n) => (
+            {news.items.slice(0, 6).map((n) => (
               <li key={n.link} className="py-3">
                 <a href={n.link} target="_blank" rel="noreferrer" className="group block">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-mute">

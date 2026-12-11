@@ -56,7 +56,7 @@ export function SummaryCard(props: Parameters<typeof buildSummary>[0]) {
         <h2 className="text-base font-semibold">الملخص</h2>
         <span className="num text-xs text-mute">يُعاد كتابته كل دقيقة · آخر كتابة {stamp} نيويورك</span>
       </div>
-      <p className="mt-3 max-w-prose text-sm leading-7 text-ivory-2">{lines.join(' ')}</p>
+      <p className="mt-3 max-w-[28rem] text-sm leading-7 text-ivory-2 [text-wrap:pretty]">{lines.join(' ')}</p>
       {err && (
         <dl className="num mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <div><dt className="text-xs text-mute">احتمال خطأ القرار</dt><dd className={`text-xl ${err.pWrong > 0.35 ? 'text-saffron-2' : 'text-ivory'}`}>{(err.pWrong * 100).toFixed(0)}%</dd></div>
