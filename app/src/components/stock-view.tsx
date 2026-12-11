@@ -5,7 +5,7 @@ import { LiveBadge, LivePrice } from '@/components/live'
 import { DecisionHero, Ladder, ladder } from '@/components/decision'
 import { useLivePrice, useShariah, type Shariah } from '@/lib/live-price'
 import { setupName, useBars, type Stock } from '@/lib/universe'
-import { useAnalysis, useSessions } from '@/lib/timemachine'
+import { useAnalysis, useSessions, useToday } from '@/lib/timemachine'
 import { useNews } from '@/lib/news'
 import { NewsCard } from '@/components/news-card'
 import { SummaryCard } from '@/components/summary'
@@ -47,7 +47,8 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
   const shariah = useShariah(symbol)
   const bars = useBars(symbol)
   const sessions = useSessions(symbol)
-  const a = useAnalysis(sessions, rules)
+  const today = useToday(symbol)
+  const a = useAnalysis(sessions, rules, today)
   const nw = useNews(symbol)
   useTickRecorder({ symbol, price: 'price' in live ? live.price : undefined, at: 'at' in live ? live.at : undefined }, {})
 

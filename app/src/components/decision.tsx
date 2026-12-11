@@ -23,8 +23,8 @@ export function ladder(a: Analysis, rules: Rules, newsNote?: string) {
   const steps: { n: number; name: string; skill: string; status: Status; note: string }[] = [
     { n: 1, name: 'المسح', skill: 'scanner', status: 'done', note: `النطاق الافتتاحي لأول 15 دقيقة: ${a.or_low} إلى ${a.or_high}` },
     { n: 2, name: 'الأخبار', skill: 'news', status: newsNote ? 'done' : 'skipped', note: newsNote ?? 'تُقرأ في المحادثة: العناوين وإفصاحات 8-K لا تصل إلى الصفحة' },
-    { n: 3, name: 'الدخول', skill: 'entry', status: a.entry.status === 'triggered' ? 'done' : 'blocked', note: a.entry.status === 'triggered' ? `أغلقت شمعة ${a.entry.time} فوق ${a.or_high} عند ${a.entry.price}` : `لم تُغلق أي شمعة فوق ${a.or_high} حتى 3:30. انتهى الإعداد` },
-    { n: 4, name: 'الخروج', skill: 'exit', status: a.plan.ok ? 'done' : 'blocked', note: a.plan.ok ? `${a.entry.status === 'triggered' ? 'خطة' : 'خطة فرضية'}: وقف ${a.plan.stop}، هدف ${a.plan.target}، مخاطرة ${a.plan.risk} للسهم` : a.plan.why ?? 'لا خطة' },
+    { n: 3, name: 'الدخول', skill: 'entry', status: a.entry.status === 'triggered' ? 'done' : a.entry.status === 'waiting' || a.entry.status === 'forming' ? 'skipped' : 'blocked', note: a.entry.status === 'triggered' ? `أغلقت شمعة ${a.entry.time} فوق ${a.or_high} عند ${a.entry.price}` : a.entry.status === 'waiting' ? `ينتظر إغلاق شمعة فوق ${a.or_high}، آخر شمعة ${barClock(a.bars_seen - 1)}` : a.entry.status === 'forming' ? 'النطاق الافتتاحي يتكوّن' : `لم تُغلق أي شمعة فوق ${a.or_high} حتى 3:30. انتهى الإعداد` },
+    { n: 4, name: 'الخروج', skill: 'exit', status: a.plan.ok ? 'done' : a.entry.status === 'forming' ? 'skipped' : 'blocked', note: a.plan.ok ? `${a.entry.status === 'triggered' ? 'خطة' : 'خطة فرضية'}: وقف ${a.plan.stop}، هدف ${a.plan.target}، مخاطرة ${a.plan.risk} للسهم` : a.plan.why ?? 'لا خطة' },
     { n: 5, name: 'آلة الزمن', skill: 'timemachine', status: sim ? (lv !== null && lv >= 1 / (1 + sim.r_at_target) ? 'done' : 'blocked') : 'skipped', note: sim ? `الوقف أولاً في ${Math.round(sim.p_stop * 100)}% من الإعادات. متوسط R ${sim.avg_R >= 0 ? '+' : ''}${sim.avg_R.toFixed(2)}` : 'بلا خطة صالحة' },
     { n: 6, name: 'الميزانية', skill: 'budget', status: a.entry.status === 'triggered' ? (a.budget.ok ? 'done' : 'blocked') : 'skipped', note: a.entry.status !== 'triggered' ? 'لا إشارة دخول، فلا أمر يُحسب حجمه' : a.budget.ok ? `${a.budget.shares} سهم بـ $${a.budget.cost.toLocaleString('en-US')}، حدّدها ${a.budget.decided}` : a.budget.why ?? '' },
     { n: 7, name: 'المخاطر', skill: 'risk', status: a.entry.status !== 'triggered' ? 'skipped' : a.risk.pass ? 'done' : 'blocked', note: a.entry.status !== 'triggered' ? 'لم يصل أمر' : a.risk.pass ? `ضمن الحدود: خسارة ${a.budget.loss} من ${rules.maxLoss}` : a.risk.reasons.filter((r) => !r.startsWith('لا إشارة')).join('، ') },
@@ -68,7 +68,7 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
       {sim && (
         <>
           <div className="mt-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-medium text-ivory-2">آلة الزمن: 10,000 إعادة لبقية جلسة {a.day} من الدخول {a.entry.status === 'triggered' ? '' : 'الفرضي '}عند {a.entry.time}</h2><span className="text-xs text-mute">من شموع {symbol} نفسها في {a.pool_n} جلسة، {a.pool_from} إلى {a.pool_to}</span></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-medium text-ivory-2">آلة الزمن: 10,000 إعادة لبقية جلسة {a.live ? 'اليوم' : a.day} من الدخول {a.entry.status === 'triggered' ? '' : 'الفرضي '}عند {a.entry.time}{a.live ? <span className="ms-2 rounded-full bg-mint/10 px-2 py-0.5 text-xs text-mint">جلسة جارية · شموع حتى {a.asof}</span> : null}</h2><span className="text-xs text-mute">من شموع {symbol} نفسها في {a.pool_n} جلسة، {a.pool_from} إلى {a.pool_to}</span></div>
             <div className="mt-3"><FanChart fan={fan} plan={a.plan} /></div>
           </div>
           <dl className="num mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
@@ -86,6 +86,7 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
+        {a.live && <span className="num w-full text-xs text-mute">جلسة {a.day} حتى شمعة {barClock(a.bars_seen - 1)}. الشموع تصل من التجديد المجدول كل ساعة، والسعر فوقها كل دقيقة.</span>}
         {a.plan.ok && (
           <Dialog>
             <DialogTrigger asChild><ShimmerButton><IconReceipt size={18} /> {a.entry.status === 'triggered' ? 'اعرض التذكرة' : 'اعرض التذكرة الفرضية'}</ShimmerButton></DialogTrigger>
