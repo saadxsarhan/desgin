@@ -3,3 +3,7 @@ app/node_modules/
 app/public/data/intraday/
 app/dal-analysis.png
 app/dist/data/
+video-edit/*.mp4
+video-edit/*.mov
+video-edit/_cards/card*.png
+video-edit/_cards/mask*.png
