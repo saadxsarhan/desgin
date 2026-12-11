@@ -89,8 +89,10 @@ def score(row, kind):
     if kind == "pre":
         p = row.get("pre")
         if not p or p.get("activity") is None: return 0
-        if abs(p["gap"]) < 1.0 and not (news and p["activity"] >= 1.3): return 0
-        return abs(p["gap"]) * max(p["activity"], 0.3) * boost
+        if p["bars"] < 6: return 0                      # a handful of odd-lot prints is not participation
+        act = min(p["activity"], 5.0)                   # the proxy explodes early in the morning; cap it
+        if abs(p["gap"]) < 1.0 and not (news and act >= 1.3): return 0
+        return abs(p["gap"]) * max(act, 0.3) * boost
     o = row.get("open")
     if not o or o.get("rvol") is None: return 0
     if o["rvol"] < 1.3: return 0
