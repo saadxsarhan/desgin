@@ -9,6 +9,8 @@ import { useAnalysis, useSessions } from '@/lib/timemachine'
 import { useNews } from '@/lib/news'
 import { NewsCard } from '@/components/news-card'
 import { SummaryCard } from '@/components/summary'
+import { LiveLine } from '@/components/live-line'
+import { useTickRecorder } from '@/lib/ticks'
 import type { Rules } from '@/components/rules-drawer'
 
 export type NewsItem = { t: string; src: string; title: string; tag: string; href: string }
@@ -47,6 +49,7 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
   const sessions = useSessions(symbol)
   const a = useAnalysis(sessions, rules)
   const nw = useNews(symbol)
+  useTickRecorder({ symbol, price: 'price' in live ? live.price : undefined, at: 'at' in live ? live.at : undefined }, {})
 
   const trend = stock ? (stock.px > stock.ma20 && stock.ma20 > stock.ma50 ? 'صاعد' : stock.px < stock.ma20 && stock.ma20 < stock.ma50 ? 'هابط' : 'متذبذب') : null
   const header = (
@@ -103,6 +106,8 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
           <Kpi label="متوسط الحجم" value={`${stock.avgv} مليون`} sub={`نحو ${stock.dv.toLocaleString('en-US')} مليون دولار يومياً`} />
         </section>
       )}
+
+      <section className="mt-6"><LiveLine symbol={symbol} lastClose={stock?.px} orHigh={a?.or_high} orLow={a?.or_low} /></section>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
         <article className="rounded-hero bg-ink-2/60 p-6">

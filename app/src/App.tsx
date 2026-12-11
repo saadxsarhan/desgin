@@ -12,6 +12,7 @@ import { useSymbolRoute, useUniverse } from '@/lib/universe'
 import { nyNow, sessionName } from '@/lib/market'
 import { PaperContext, usePaperEngine, usePaperStore } from '@/lib/paper'
 import { usePrices } from '@/lib/live-price'
+import { useTickRecorder } from '@/lib/ticks'
 import { PaperBook } from '@/components/paper-book'
 
 // Headlines the news skill read in the chat for NVDA on 2026-12-08. Other symbols get theirs the same way, on request.
@@ -33,6 +34,7 @@ export default function App() {
   const openSymbols = paper.state.trades.filter((t) => t.status === 'open').map((t) => t.symbol)
   const prices = usePrices(openSymbols)
   usePaperEngine(paper, prices)
+  useTickRecorder({ symbol: '' }, prices)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: يعمل في المحادثة. اطلبه هناك باسم السهم.`, icon: <c.icon size={18} /> })
 
   return (
