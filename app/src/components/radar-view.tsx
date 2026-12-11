@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
-import { IconArrowUpRight, IconArrowDownRight, IconNews, IconRadar2 } from '@tabler/icons-react'
+import { IconArrowUpRight, IconArrowDownRight, IconNews, IconRadar2, IconChevronLeft } from '@tabler/icons-react'
 import { Tip } from '@/components/ui/tooltip'
 import { usePrices } from '@/lib/live-price'
 import { tagName } from '@/lib/news'
@@ -38,11 +38,11 @@ function List({ list, kind, prices, go }: { list: RadarList | null; kind: 'pre' 
           const p = r.pre, o = r.open
           return (
             <li key={r.s} className="py-3">
-              <button onClick={() => go(r.s)} className="grid w-full grid-cols-[2rem_1fr] items-start gap-3 text-start hover:bg-ink-3/40 rounded-2xl px-2 py-1 -mx-2">
+              <button onClick={() => go(r.s)} aria-label={`افتح تحليل ${r.s}`} className="group grid w-full grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-2xl px-2 py-1 -mx-2 text-start hover:bg-ink-3/40 focus-visible:bg-ink-3/40">
                 <span className="num pt-1 text-sm text-mute">{i + 1}</span>
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span dir="ltr" className="num text-base font-semibold text-ivory">{r.s}</span>
+                    <span dir="ltr" className="num text-base font-semibold text-saffron-2 underline decoration-saffron/40 underline-offset-4 group-hover:decoration-saffron">{r.s}</span>
                     <span className="truncate text-sm text-ivory-2">{r.n}</span>
                     <span className="num ms-auto text-sm">
                       {live ? <>الآن {live.toFixed(2)} <Tone v={liveChg ?? 0}>{pct(liveChg ?? 0)}</Tone></> : kind === 'pre' && p ? <>{p.last.toFixed(2)} <Tone v={p.gap}>{pct(p.gap)}</Tone></> : o ? <>{o.last.toFixed(2)} <Tone v={o.chg}>{pct(o.chg)}</Tone></> : null}
@@ -65,6 +65,7 @@ function List({ list, kind, prices, go }: { list: RadarList | null; kind: 'pre' 
                     <NewsBadge r={r} />
                   </span>
                 </span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink-3 px-3 py-1.5 text-xs text-ivory-2 group-hover:bg-saffron group-hover:text-ink">افتح التحليل <IconChevronLeft size={14} /></span>
               </button>
             </li>
           )
@@ -91,7 +92,7 @@ export function RadarView({ go }: { go: (s: string) => void }) {
           <div>
             <div className="flex items-center gap-2 text-sm text-mute"><IconRadar2 size={16} className="text-saffron" /> رادار الافتتاح</div>
             <h1 className="mt-2 text-3xl font-semibold leading-tight sm:text-4xl">من يتحرك قبل الجرس، ومن صمد بعده.</h1>
-            <p className="mt-3 max-w-prose text-base leading-relaxed text-ivory-2">ثلاث إشارات تجتمع: فجوة عن إغلاق أمس، مشاركة أعلى من المعتاد في نفس الدقائق من اليوم، وخبر خلال 18 ساعة. الرادار يرشّح ولا يقرر: اضغط السهم لترى آلة الزمن وسلسلة الجلسة عليه.</p>
+            <p className="mt-3 max-w-prose text-base leading-relaxed text-ivory-2">ثلاث إشارات تجتمع: فجوة عن إغلاق أمس، مشاركة أعلى من المعتاد في نفس الدقائق من اليوم، وخبر خلال 18 ساعة. الرادار يرشّح ولا يقرر: زر «افتح التحليل» بجانب كل سهم ينقلك إلى صفحته، حيث آلة الزمن وسلسلة الجلسة والتذكرة الورقية.</p>
           </div>
           {radar && <div className="num text-end text-xs text-mute">آخر حساب {radar.ny} نيويورك<br />تُفحص الصفحة كل دقيقة، وأسعار القائمة من أبيان</div>}
         </div>
