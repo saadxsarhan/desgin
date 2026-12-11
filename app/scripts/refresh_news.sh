@@ -16,14 +16,32 @@ for v in prev.get('symbols', {}).values():
 json.dump(ar, open('/tmp/news_ar_prev.json', 'w'), ensure_ascii=False)
 PY
 python3 scripts/merge_translations.py public/data/news.json /tmp/news_ar_prev.json
-python3 - <<'PY'
-import json, hashlib
+python3 - "${TODO_LIMIT:-150}" <<'PY'
+import json, hashlib, sys, os
+limit = int(sys.argv[1])
 n = json.load(open('public/data/news.json'))
-todo = {}
-for v in n['symbols'].values():
+try:
+    uni = {s['s']: s['dv'] for s in json.load(open('public/data/universe.json'))['stocks']}
+except Exception:
+    uni = {}
+radar = set()
+if os.path.exists('public/data/radar.json'):
+    try:
+        r = json.load(open('public/data/radar.json'))
+        for k in ('pre', 'open'):
+            for row in ((r.get(k) or {}).get('rows') or []):
+                radar.add(row['s'])
+    except Exception:
+        pass
+# radar symbols first, then the most traded; within a symbol the newest headlines first
+order = sorted(n['symbols'].items(), key=lambda kv: (0 if kv[0] in radar else 1, -uni.get(kv[0], 0)))
+todo, total = {}, 0
+for sym, v in order:
     for it in v['items'][:6]:
         if not it.get('ar'):
-            todo[hashlib.sha1(it['title'].encode()).hexdigest()[:10]] = it['title']
+            total += 1
+            if len(todo) < limit:
+                todo[hashlib.sha1(it['title'].encode()).hexdigest()[:10]] = it['title']
 json.dump(todo, open('/tmp/news_todo.json', 'w'), ensure_ascii=False, indent=0)
-print(f"{len(todo)} headlines need an Arabic title: /tmp/news_todo.json")
+print(f"{total} headlines lack an Arabic title; {len(todo)} queued for this run (limit {limit}, radar and most-traded first): /tmp/news_todo.json")
 PY
