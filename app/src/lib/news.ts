@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export type Headline = { t: string; title: string; link: string; src: string; tags: string[]; score: number; mentions: boolean }
+export type Headline = { t: string; title: string; ar?: string; link: string; src: string; tags: string[]; score: number; mentions: boolean }
 export type Sentiment = { index: number; mean: number; pos: number; neg: number; neu: number; confidence: number }
 export type SymbolNews = { items: Headline[]; sentiment: Sentiment | null }
 type NewsFile = { built_at: string; symbols: Record<string, SymbolNews> }

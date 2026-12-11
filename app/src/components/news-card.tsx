@@ -53,7 +53,8 @@ export function NewsCard({ symbol, news, builtAt, loading }: { symbol: string; n
                     <span dir="ltr">{n.src}</span>
                     {n.tags.slice(0, 2).map((t) => <span key={t} className={`ms-auto rounded-full px-2 py-0.5 ${['halt', 'risk', 'legal'].includes(t) ? 'bg-coral/15 text-coral' : 'bg-ink-3 text-ivory-2'}`}>{tagName[t] ?? t}</span>)}
                   </div>
-                  <div dir="auto" className="mt-1 flex items-start gap-2 text-sm leading-relaxed text-ivory group-hover:text-saffron-2">{n.title}<IconExternalLink size={14} className="mt-1 shrink-0 text-mute opacity-0 group-hover:opacity-100" /></div>
+                  <div dir={n.ar ? 'rtl' : 'auto'} className="mt-1 flex items-start gap-2 text-sm leading-relaxed text-ivory group-hover:text-saffron-2">{n.ar ?? n.title}<IconExternalLink size={14} className="mt-1 shrink-0 text-mute opacity-0 group-hover:opacity-100" /></div>
+                  {n.ar && <div dir="ltr" className="mt-0.5 text-start text-xs leading-relaxed text-mute">{n.title}</div>}
                 </a>
               </li>
             ))}
