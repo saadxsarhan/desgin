@@ -31,14 +31,15 @@ export function SentimentGauge({ s }: { s: SymbolNews['sentiment'] }) {
   )
 }
 
-export function NewsCard({ symbol, news, builtAt, loading }: { symbol: string; news: SymbolNews | null; builtAt: string; loading: boolean }) {
+export function NewsCard({ symbol, news, builtAt, loading, freshSince }: { symbol: string; news: SymbolNews | null; builtAt: string; loading: boolean; freshSince?: string }) {
+  const isNew = (t: string) => !!freshSince && t > freshSince
   const ask = `حلّل ${symbol} بسلسلة المهارات: المسح ثم الأخبار ثم الدخول ثم الخروج ثم آلة الزمن، وأعطني قراراً واحداً.`
   const copy = () => navigator.clipboard?.writeText(ask).then(() => toast('نُسخ الطلب', { description: 'ألصقه في محادثة Claude لقراءة الأخبار قراءة كاملة.' })).catch(() => toast(ask))
   return (
     <article className="rounded-hero bg-ink-2/60 p-6">
       <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold">ما يحرّك السهم</h2>
-        {builtAt && <span className="text-xs text-mute">جُلبت {builtAt.slice(0, 16).replace('T', ' ')} عالمي</span>}
+        {builtAt && <span className="num text-xs text-mute">آخر جلب {builtAt.slice(11, 16)} عالمي · تُفحص كل دقيقة</span>}
       </div>
       {loading ? <div className="mt-4 h-24 animate-pulse rounded-2xl bg-ink-3/60" /> : news && news.items.length ? (
         <>
@@ -49,6 +50,7 @@ export function NewsCard({ symbol, news, builtAt, loading }: { symbol: string; n
                 <a href={n.link} target="_blank" rel="noreferrer" className="group block">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
                     <span className={`inline-block size-2 rounded-full ${n.score > 0 ? 'bg-mint' : n.score < 0 ? 'bg-coral' : 'bg-ink-4'}`} aria-label={n.score > 0 ? 'إيجابي' : n.score < 0 ? 'سلبي' : 'محايد'} />
+                    {isNew(n.t) && <span className="rounded-full bg-saffron/20 px-1.5 py-0.5 text-[10px] text-saffron-2">جديد</span>}
                     <span className="num">{fmt.format(new Date(n.t))}</span>
                     <span dir="ltr">{n.src}</span>
                     {n.tags.slice(0, 2).map((t) => <span key={t} className={`ms-auto rounded-full px-2 py-0.5 ${['halt', 'risk', 'legal'].includes(t) ? 'bg-coral/15 text-coral' : 'bg-ink-3 text-ivory-2'}`}>{tagName[t] ?? t}</span>)}

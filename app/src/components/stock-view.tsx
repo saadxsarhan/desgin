@@ -118,7 +118,7 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
             </div>
           )}
         </article>
-        <NewsCard symbol={symbol} news={nw?.data ?? (news ? { items: news.map((n) => ({ t: new Date().toISOString(), title: n.title, link: n.href, src: n.src, tags: [], score: 0, mentions: true })), sentiment: null } : null)} builtAt={nw?.builtAt ?? ''} loading={nw === undefined} />
+        <NewsCard symbol={symbol} news={nw?.data ?? (news ? { items: news.map((n) => ({ t: new Date().toISOString(), title: n.title, link: n.href, src: n.src, tags: [], score: 0, mentions: true })), sentiment: null } : null)} builtAt={nw?.builtAt ?? ''} loading={nw === undefined} freshSince={nw?.freshSince} />
       </section>
 
       <section className="mt-6">

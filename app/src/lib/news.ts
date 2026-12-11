@@ -9,12 +9,31 @@ export const tagName: Record<string, string> = {
   earnings: 'أرباح', analyst: 'محلل', legal: 'قانوني', deal: 'صفقة', capital: 'رأس مال', people: 'أشخاص', risk: 'خطر', halt: 'إيقاف', regulatory: 'تنظيمي', macro: 'اقتصاد كلي',
 }
 
+// The page cannot reach news sites, so it re-reads its own news.json every minute, past the browser cache.
+// A scheduled run rewrites that file; viewers see new headlines within a minute without reloading.
 let newsP: Promise<NewsFile> | null = null
-export const loadNews = () => (newsP ??= fetch('./data/news.json').then((r) => r.json()))
+let lastBuilt = ''
+export const loadNews = (fresh = false) => {
+  if (fresh || !newsP) newsP = fetch('./data/news.json', fresh ? { cache: 'no-store' } : undefined).then((r) => r.json())
+  return newsP
+}
+export const NEWS_POLL_MS = 60_000
 
 export function useNews(symbol: string) {
-  const [n, setN] = useState<{ builtAt: string; data: SymbolNews | null } | undefined>(undefined)
-  useEffect(() => { let on = true; setN(undefined); loadNews().then((f) => on && setN({ builtAt: f.built_at, data: f.symbols[symbol] ?? null })).catch(() => on && setN({ builtAt: '', data: null })); return () => { on = false } }, [symbol])
+  const [n, setN] = useState<{ builtAt: string; data: SymbolNews | null; freshSince?: string } | undefined>(undefined)
+  useEffect(() => {
+    let on = true
+    setN(undefined)
+    const apply = (f: NewsFile, fresh: boolean) => {
+      if (!on) return
+      const changed = fresh && lastBuilt && f.built_at !== lastBuilt
+      lastBuilt = f.built_at
+      setN((prev) => ({ builtAt: f.built_at, data: f.symbols[symbol] ?? null, freshSince: changed ? (prev?.builtAt ?? undefined) : prev?.freshSince }))
+    }
+    loadNews().then((f) => apply(f, false)).catch(() => on && setN({ builtAt: '', data: null }))
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') loadNews(true).then((f) => apply(f, true)).catch(() => {}) }, NEWS_POLL_MS)
+    return () => { on = false; window.clearInterval(id) }
+  }, [symbol])
   return n
 }
 
