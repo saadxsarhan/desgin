@@ -132,7 +132,8 @@ def main():
         top = [dict(r, score=round(sc, 2)) for sc, r in ranked if sc > 0][:30]
         have = any(r.get(kind) for r in rows)
         if have and (kind == "pre" or now_min >= OPEN_MIN):
-            out[kind] = {"asof": now.strftime("%H:%M"), "day": now.date().isoformat(), "rows": top, "scanned": len(rows)}
+            asof = "09:29" if (kind == "pre" and now_min >= OPEN_MIN) else now.strftime("%H:%M")
+            out[kind] = {"asof": asof, "day": now.date().isoformat(), "rows": top, "scanned": len(rows), "complete": kind == "pre" and now_min >= OPEN_MIN or kind == "open" and now_min >= OPEN25}
     json.dump(out, open(path, "w"), separators=(",", ":"), ensure_ascii=False)
     print(f"radar: {len(rows)} scanned, pre {len((out.get('pre') or {}).get('rows', []))}, open {len((out.get('open') or {}).get('rows', []))}", file=sys.stderr)
 
