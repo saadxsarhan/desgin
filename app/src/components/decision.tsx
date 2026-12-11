@@ -7,6 +7,8 @@ import { ShimmerButton } from '@/components/magic/shimmer-button'
 import { FanChart } from '@/components/fan-chart'
 import { barClock, verdictAr, type Analysis } from '@/lib/timemachine'
 import type { Rules } from '@/components/rules-drawer'
+import { decisionError } from '@/lib/confidence'
+import { Tip } from '@/components/ui/tooltip'
 
 type Status = 'done' | 'blocked' | 'skipped'
 const StatusIcon = ({ s }: { s: Status }) =>
@@ -56,6 +58,10 @@ export function DecisionHero({ symbol, a, rules, header, price }: { symbol: stri
             <div><dt className="text-mute">مفتوحة حتى الإغلاق</dt><dd className="text-xl">{(sim.p_neither * 100).toFixed(1)}%</dd></div>
             <div><dt className="text-mute">نفس القاعدة في {a.history.sessions} جلسة</dt><dd className="text-xl">{a.history.triggered} إشارة · {a.history.target} هدف · {a.history.stop} وقف</dd></div>
           </dl>
+          {(() => { const e = decisionError(a.history.target, a.history.stop, sim.r_at_target, a.decision); return (
+            <Tip label={<span className="num">من توزيع بيتا على نسبة الهدف في {e.n} صفقة حسمها الهدف أو الوقف: النسبة {Math.round(e.share * 100)}% ومداها بثقة 90% من {Math.round(e.lo * 100)}% إلى {Math.round(e.hi * 100)}%، وحد التعادل عند {sim.r_at_target}R هو {Math.round(e.even * 100)}%.</span>}>
+              <div className="num mt-3 inline-flex items-center gap-2 rounded-full bg-ink-3 px-3 py-1 text-xs text-ivory-2">احتمال أن يكون القرار خاطئاً <span className={`text-sm ${e.pWrong > 0.35 ? 'text-saffron-2' : 'text-ivory'}`}>{Math.round(e.pWrong * 100)}%</span></div>
+            </Tip>) })()}
           <p className="mt-3 text-xs leading-relaxed text-mute">{verdictAr(sim)} محاكاة من جلسات السهم الماضية لا تنبؤ: الأخبار والنتائج والإيقافات تفعل ما لم تفعله تلك الجلسات.</p>
         </>
       )}

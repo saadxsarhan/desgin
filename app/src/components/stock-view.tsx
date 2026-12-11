@@ -1,6 +1,4 @@
-import { toast } from 'sonner'
-import { IconCopy, IconShieldCheck, IconShieldX, IconShieldQuestion, IconExternalLink } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
+import { IconShieldCheck, IconShieldX, IconShieldQuestion } from '@tabler/icons-react'
 import { Tip } from '@/components/ui/tooltip'
 import { DailyChart } from '@/components/daily-chart'
 import { LiveBadge, LivePrice } from '@/components/live'
@@ -8,6 +6,9 @@ import { DecisionHero, Ladder, ladder } from '@/components/decision'
 import { useLivePrice, useShariah, type Shariah } from '@/lib/live-price'
 import { setupName, useBars, type Stock } from '@/lib/universe'
 import { useAnalysis, useSessions } from '@/lib/timemachine'
+import { useNews } from '@/lib/news'
+import { NewsCard } from '@/components/news-card'
+import { SummaryCard } from '@/components/summary'
 import type { Rules } from '@/components/rules-drawer'
 
 export type NewsItem = { t: string; src: string; title: string; tag: string; href: string }
@@ -45,8 +46,7 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
   const bars = useBars(symbol)
   const sessions = useSessions(symbol)
   const a = useAnalysis(sessions, rules)
-  const ask = `حلّل ${symbol} بسلسلة المهارات: المسح ثم الأخبار ثم الدخول ثم الخروج ثم آلة الزمن، وأعطني قراراً واحداً.`
-  const copy = () => navigator.clipboard?.writeText(ask).then(() => toast('نُسخ الطلب', { description: 'ألصقه في محادثة Claude لتشغيل التحليل الكامل مع الأخبار.' })).catch(() => toast(ask))
+  const nw = useNews(symbol)
 
   const trend = stock ? (stock.px > stock.ma20 && stock.ma20 > stock.ma50 ? 'صاعد' : stock.px < stock.ma20 && stock.ma20 < stock.ma50 ? 'هابط' : 'متذبذب') : null
   const header = (
@@ -65,7 +65,7 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
         {a ? (
           <>
             <DecisionHero symbol={symbol} a={a} rules={rules} header={header} price={price} />
-            <Ladder steps={ladder(a, rules, newsNote)} />
+            <Ladder steps={ladder(a, rules, newsNote ?? (nw?.data?.sentiment ? `${nw.data.items.length} عنواناً، ميول ${nw.data.sentiment.index > 0 ? '+' : ''}${nw.data.sentiment.index.toFixed(0)}. الإفصاحات تُقرأ في المحادثة` : undefined))} />
           </>
         ) : (
           <>
@@ -118,26 +118,11 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
             </div>
           )}
         </article>
-        <article className="rounded-hero bg-ink-2/60 p-6">
-          <h2 className="text-base font-semibold">ما يحرّك السهم</h2>
-          {news?.length ? (
-            <ul className="mt-4 divide-y divide-ink-3">
-              {news.map((n) => (
-                <li key={n.title} className="py-3">
-                  <a href={n.href} target="_blank" rel="noreferrer" className="group block">
-                    <div className="flex items-center gap-2 text-xs text-mute"><span className="num">{n.t}</span><span>{n.src}</span><span className={`ms-auto rounded-full px-2 py-0.5 ${n.tag === 'إفصاح مهم' ? 'bg-coral/15 text-coral' : 'bg-ink-3 text-ivory-2'}`}>{n.tag}</span></div>
-                    <div className="mt-1 flex items-start gap-2 text-sm leading-relaxed text-ivory group-hover:text-saffron-2">{n.title}<IconExternalLink size={14} className="mt-1 shrink-0 text-mute opacity-0 group-hover:opacity-100" /></div>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-ivory-2">
-              <p>العناوين وإفصاحات 8-K لا تصل إلى الصفحة. مهارة الأخبار تقرؤها في المحادثة وتقول إن كان في الطريق تقرير أرباح أو إيقاف أو طرح.</p>
-              <Button variant="quiet" onClick={copy}><IconCopy /> انسخ طلب التحليل مع الأخبار</Button>
-            </div>
-          )}
-        </article>
+        <NewsCard symbol={symbol} news={nw?.data ?? (news ? { items: news.map((n) => ({ t: new Date().toISOString(), title: n.title, link: n.href, src: n.src, tags: [], score: 0, mentions: true })), sentiment: null } : null)} builtAt={nw?.builtAt ?? ''} loading={nw === undefined} />
+      </section>
+
+      <section className="mt-6">
+        <SummaryCard symbol={symbol} a={a} live={live} news={nw?.data ?? null} stock={stock} />
       </section>
     </>
   )
