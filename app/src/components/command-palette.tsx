@@ -57,6 +57,15 @@ export function CommandPalette({ onRun, stocks, onPick, current }: { onRun: (c: 
                 <Command.Input placeholder="رمز السهم أو اسم الشركة، أو أمر" autoFocus value={q} onValueChange={setQ} />
               </div>
               <Command.List>
+                {(!q || 'رادار الافتتاح radar'.includes(q.toLowerCase())) && (
+                  <Command.Group heading="صفحات">
+                    <Command.Item value="page-radar" onSelect={() => { setOpen(false); setQ(''); onPick('radar') }}>
+                      <IconRadar2 size={18} className="text-saffron" />
+                      <span className="flex-1">رادار الافتتاح</span>
+                      <span dir="ltr" className="text-xs text-mute">#radar</span>
+                    </Command.Item>
+                  </Command.Group>
+                )}
                 <Command.Group heading={q ? 'أسهم' : 'الأكثر تداولاً'}>
                   {hits.map((st) => (
                     <Command.Item key={st.s} value={`stock-${st.s}`} onSelect={() => { setOpen(false); setQ(''); onPick(st.s) }}>

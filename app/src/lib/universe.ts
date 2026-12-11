@@ -35,10 +35,10 @@ export function useBars(symbol: string) {
 // Routing on the hash: #sym-AAPL. Plain names only, as the artifact viewer allows.
 const clean = (s: string) => s.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 6)
 export function useSymbolRoute(fallback = 'NVDA') {
-  const read = () => { const m = location.hash.match(/^#sym-([A-Za-z0-9-]{1,6})$/); return m ? clean(m[1]) : fallback }
+  const read = () => { if (location.hash === '#radar') return 'radar'; const m = location.hash.match(/^#sym-([A-Za-z0-9-]{1,6})$/); return m ? clean(m[1]) : fallback }
   const [sym, setSym] = useState(read)
   useEffect(() => { const on = () => setSym(read()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on) }, [])
-  const go = (s: string) => { const c = clean(s); if (!c) return; location.hash = c === fallback ? '' : `sym-${c}`; setSym(c) }
+  const go = (s: string) => { if (s === 'radar') { location.hash = 'radar'; setSym('radar'); window.scrollTo(0, 0); return } const c = clean(s); if (!c) return; location.hash = c === fallback ? '' : `sym-${c}`; setSym(c); window.scrollTo(0, 0) }
   return [sym, go] as const
 }
 

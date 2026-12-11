@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { IconMoonStars, IconShieldCheck } from '@tabler/icons-react'
+import { IconMoonStars, IconShieldCheck, IconRadar2, IconChartCandle } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
+import { RadarView } from '@/components/radar-view'
 import { Tip } from '@/components/ui/tooltip'
 import { CommandPalette, type Cmd } from '@/components/command-palette'
 import { RulesDrawer, defaultRules, type Rules } from '@/components/rules-drawer'
@@ -46,12 +48,14 @@ export default function App() {
         </div>
         <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} stocks={stocks} onPick={go} current={symbol} /></div>
         <div className="flex items-center gap-2">
+          {symbol === 'radar' ? <Button variant="quiet" onClick={() => go('NVDA')}><IconChartCandle /> الأسهم</Button> : <Button variant="quiet" onClick={() => go('radar')}><IconRadar2 /> رادار الافتتاح</Button>}
           <AppearanceMenu />
           <RulesDrawer rules={rules} onChange={setRules} />
           <Tip label="كل الأوامر تجريبية حتى تغيّر ذلك في قواعدك"><span className="inline-flex items-center gap-1.5 rounded-full bg-mint/10 px-3 py-1.5 text-xs text-mint"><IconShieldCheck size={14} /> {rules.paper ? 'ورقي' : 'حقيقي'}</span></Tip>
         </div>
       </header>
 
+      {symbol === 'radar' ? <RadarView go={go} /> : (
       <StockView
         key={symbol}
         symbol={symbol}
@@ -60,7 +64,7 @@ export default function App() {
         rules={rules}
         news={symbol === 'NVDA' ? nvdaNews : undefined}
         newsNote={symbol === 'NVDA' ? 'تقرير فصلي متأخر وضعف جوهري في الرقابة. خطر فجوة ليلية' : undefined}
-      />
+      />)}
 
       <section className="mt-6"><PaperBook prices={prices} defaultCash={rules.budget} /></section>
 
