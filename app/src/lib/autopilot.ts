@@ -68,7 +68,7 @@ export function useAutopilot(enabled: boolean, rules: Rules, paper: Paper, symbo
           const sim = simulate(buildPool(sessions.slice(-58)), entry, stop, target, barNow)
           const lv = lean(sim)
           if (!lv || lv.d <= 0) { reason(`آلة الزمن لا تميل إلى الهدف: الهدف أولاً ${Math.round(sim.p_target * 100)}% مقابل الوقف ${Math.round(sim.p_stop * 100)}%`); continue }
-          await paper.open({ symbol: sym, qty: shares, entry, stop, target, flagged: 'آلي' }, rules.budget)
+          await paper.open({ symbol: sym, qty: shares, entry, stop, target, flagged: 'آلي', source: 'auto', pt: Math.round(sim.p_target * 1000) / 1000, ps: Math.round(sim.p_stop * 1000) / 1000, note: `اختراق ${orH} بسعرين متتاليين` }, rules.budget)
           push({ at: Date.now(), symbol: sym, kind: 'opened', text: `فتح ${shares} سهم عند ${entry}، وقف ${stop}، هدف ${target}. الهدف أولاً ${Math.round(sim.p_target * 100)}% مقابل الوقف ${Math.round(sim.p_stop * 100)}%` })
           return // one entry per pass; the next pass re-reads the book
         }

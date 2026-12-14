@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { IconMoonStars, IconShieldCheck, IconRadar2, IconChartCandle } from '@tabler/icons-react'
+import { IconMoonStars, IconShieldCheck, IconRadar2, IconChartCandle, IconNotebook } from '@tabler/icons-react'
+import { JournalView } from '@/components/journal'
 import { Button } from '@/components/ui/button'
 import { RadarView } from '@/components/radar-view'
 import { Tip } from '@/components/ui/tooltip'
@@ -64,14 +65,15 @@ export default function App() {
         </div>
         <div className="flex-1 min-w-[16rem]"><CommandPalette onRun={run} stocks={stocks} onPick={go} current={symbol} /></div>
         <div className="flex items-center gap-2">
-          {symbol === 'radar' ? <Button variant="quiet" onClick={() => go('NVDA')}><IconChartCandle /> الأسهم</Button> : <Button variant="quiet" onClick={() => go('radar')}><IconRadar2 /> رادار الافتتاح</Button>}
+          {symbol === 'radar' || symbol === 'journal' ? <Button variant="quiet" onClick={() => go('NVDA')}><IconChartCandle /> الأسهم</Button> : <Button variant="quiet" onClick={() => go('radar')}><IconRadar2 /> الرادار</Button>}
+          {symbol !== 'journal' && <Button variant="quiet" onClick={() => go('journal')}><IconNotebook /> السجل</Button>}
           <AppearanceMenu />
           <RulesDrawer rules={rules} onChange={setRules} />
           <Tip label="كل الأوامر تجريبية حتى تغيّر ذلك في قواعدك"><span className="inline-flex items-center gap-1.5 rounded-full bg-mint/10 px-3 py-1.5 text-xs text-mint"><IconShieldCheck size={14} /> {rules.paper ? 'ورقي' : 'حقيقي'}</span></Tip>
         </div>
       </header>
 
-      {symbol === 'radar' ? <RadarView go={go} rules={rules} /> : (
+      {symbol === 'radar' ? <RadarView go={go} rules={rules} /> : symbol === 'journal' ? <JournalView prices={prices} /> : (
       <StockView
         key={symbol}
         symbol={symbol}

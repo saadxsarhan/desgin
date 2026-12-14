@@ -4,7 +4,7 @@ import { Command } from 'cmdk'
 import * as Dialog from '@radix-ui/react-dialog'
 import {
   IconRadar2, IconNews, IconDoorEnter, IconDoorExit, IconHourglassHigh, IconWallet, IconShieldCheck,
-  IconBuildingBank, IconBellRinging, IconReportAnalytics, IconGavel, IconSearch, IconChartCandle,
+  IconBuildingBank, IconBellRinging, IconReportAnalytics, IconGavel, IconSearch, IconChartCandle, IconNotebook,
 } from '@tabler/icons-react'
 
 export type Cmd = { id: string; title: string; hint: string; icon: typeof IconRadar2; group: 'سلسلة الصفقة' | 'أثناء الصفقة' | 'على جدول' }
@@ -57,12 +57,17 @@ export function CommandPalette({ onRun, stocks, onPick, current }: { onRun: (c: 
                 <Command.Input placeholder="رمز السهم أو اسم الشركة، أو أمر" autoFocus value={q} onValueChange={setQ} />
               </div>
               <Command.List>
-                {(!q || 'رادار الافتتاح radar'.includes(q.toLowerCase())) && (
+                {(!q || 'رادار الافتتاح radar سجل الصفقات journal'.includes(q.toLowerCase())) && (
                   <Command.Group heading="صفحات">
                     <Command.Item value="page-radar" onSelect={() => { setOpen(false); setQ(''); onPick('radar') }}>
                       <IconRadar2 size={18} className="text-saffron" />
                       <span className="flex-1">رادار الافتتاح</span>
                       <span dir="ltr" className="text-xs text-mute">#radar</span>
+                    </Command.Item>
+                    <Command.Item value="page-journal" onSelect={() => { setOpen(false); setQ(''); onPick('journal') }}>
+                      <IconNotebook size={18} className="text-saffron" />
+                      <span className="flex-1">سجل الصفقات</span>
+                      <span dir="ltr" className="text-xs text-mute">#journal</span>
                     </Command.Item>
                   </Command.Group>
                 )}

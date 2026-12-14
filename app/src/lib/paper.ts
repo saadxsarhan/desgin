@@ -7,6 +7,7 @@ export type PaperTrade = {
   id: string; symbol: string; qty: number; entry: number; stop: number; target: number
   openedAt: number; day: string; status: 'open' | 'closed'; flagged?: string
   closedAt?: number; exit?: number; reason?: 'stop' | 'target' | 'flat' | 'manual' | 'late'
+  source?: 'auto' | 'manual'; pt?: number; ps?: number; note?: string
 }
 export type PaperSettings = { startCash: number; since: number }
 export type PaperState = { ready: boolean; backend: 'db' | 'local' | 'none'; settings: PaperSettings | null; trades: PaperTrade[] }
