@@ -56,7 +56,7 @@ export function PaperBook({ prices, defaultCash }: { prices: PriceMap; defaultCa
 
       {!state.ready ? <div className="mt-4 h-20 animate-pulse rounded-2xl bg-ink-3/60" /> : (
         <>
-          <dl className="num mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="num mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
             <div><dt className="text-xs text-mute">حقوق الملكية</dt><dd className="text-2xl font-light">{money(equity)}</dd></div>
             <div><dt className="text-xs text-mute">منذ البداية</dt><dd className={`text-2xl font-light ${realized + unreal < 0 ? 'text-coral' : realized + unreal > 0 ? 'text-mint' : ''}`}>{money(r2(realized + unreal))}</dd></div>
             <div><dt className="text-xs text-mute">اليوم</dt><dd className={`text-2xl font-light ${todayPnl < 0 ? 'text-coral' : todayPnl > 0 ? 'text-mint' : ''}`}>{money(todayPnl)}</dd></div>
