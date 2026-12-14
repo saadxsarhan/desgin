@@ -8,9 +8,9 @@ import type { Rules } from '@/components/rules-drawer'
 export type Bar5 = { o: number; h: number; l: number; c: number }
 export type Session = { date: string; bars: Bar5[] }
 const SESSION_BARS = 78
-const OR_BARS = 3 // 15 minutes
-const LAST_ENTRY_BAR = 71 // the bar that closes at 15:30
-const LAST_BAR = 77 // closes at 16:00
+export const OR_BARS = 3 // 15 minutes
+export const LAST_ENTRY_BAR = 71 // the bar that closes at 15:30
+export const LAST_BAR = 77 // closes at 16:00
 const BAND_Q = [0.05, 0.25, 0.5, 0.75, 0.95]
 const COIN_FLIP = 0.05
 const STRONG = 0.15
@@ -85,8 +85,8 @@ export function useSessions(symbol: string) {
 
 // --- rules
 export const barClock = (i: number) => { const m = 9 * 60 + 35 + 5 * i; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` }
-const r2 = (x: number) => Math.round(x * 100 + 1e-9) / 100
-const floorCents = (x: number) => Math.floor(x * 100 + 1e-9) / 100
+export const r2 = (x: number) => Math.round(x * 100 + 1e-9) / 100
+export const floorCents = (x: number) => Math.floor(x * 100 + 1e-9) / 100
 
 function mulberry32(seed: number) {
   let a = seed >>> 0

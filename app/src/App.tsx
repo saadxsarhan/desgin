@@ -14,6 +14,10 @@ import { PaperContext, usePaperEngine, usePaperStore } from '@/lib/paper'
 import { usePrices } from '@/lib/live-price'
 import { useTickRecorder } from '@/lib/ticks'
 import { PaperBook } from '@/components/paper-book'
+import { AutopilotCard } from '@/components/autopilot-card'
+import { useAutopilot } from '@/lib/autopilot'
+import { useRadar } from '@/lib/radar'
+import { useMemo } from 'react'
 
 // Headlines the news skill read in the chat for NVDA on 2026-12-08. Other symbols get theirs the same way, on request.
 const nvdaNews: NewsItem[] = [
@@ -32,7 +36,15 @@ export default function App() {
   const clock = nyNow()
   const paper = usePaperStore()
   const openSymbols = paper.state.trades.filter((t) => t.status === 'open').map((t) => t.symbol)
-  const prices = usePrices(openSymbols)
+  const radar = useRadar()
+  const watch = useMemo(() => {
+    if (!rules.autopilot) return [] as string[]
+    const pick = [...((radar?.open?.rows ?? []).map((r) => r.s)), ...((radar?.pre?.rows ?? []).map((r) => r.s))]
+    return Array.from(new Set(pick)).slice(0, rules.autoScope)
+  }, [radar, rules.autopilot, rules.autoScope])
+  const priceSymbols = useMemo(() => Array.from(new Set([...openSymbols, ...watch])), [openSymbols.join(','), watch.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const prices = usePrices(priceSymbols)
+  const auto = useAutopilot(rules.autopilot, rules, paper, watch, prices)
   usePaperEngine(paper, prices)
   useTickRecorder({ symbol: '' }, prices)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: يعمل في المحادثة. اطلبه هناك باسم السهم.`, icon: <c.icon size={18} /> })
@@ -68,7 +80,10 @@ export default function App() {
         newsNote={symbol === 'NVDA' ? 'تقرير فصلي متأخر وضعف جوهري في الرقابة. خطر فجوة ليلية' : undefined}
       />)}
 
-      <section className="mt-6"><PaperBook prices={prices} defaultCash={rules.budget} /></section>
+      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+        <AutopilotCard enabled={rules.autopilot} symbols={watch} log={auto.log} lastCheckLabel={auto.lastCheckLabel} />
+        <PaperBook prices={prices} defaultCash={rules.budget} />
+      </section>
 
       <footer className="mt-10 text-xs leading-relaxed text-mute">
         {universe?.meta.count ? `قاعدة التحليل: ${universe.meta.count} سهماً، حُسبت ${universe.meta.built_at.slice(0, 16).replace('T', ' ')} بالتوقيت العالمي. ` : ''}بيانات Yahoo Finance المجانية، متأخرة وغير رسمية. أدوات تعليمية تقرأ وتحسب، لا نصيحة مالية. لا يُوضع أمر إلا بعد موافقة مدير المخاطر ونعم صريحة منك.

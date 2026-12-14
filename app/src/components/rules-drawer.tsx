@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 
-export type Rules = { budget: number; maxLoss: number; dailyLoss: number; tradesPerDay: number; minRR: number; paper: boolean }
-export const defaultRules: Rules = { budget: 5000, maxLoss: 50, dailyLoss: 150, tradesPerDay: 3, minRR: 2, paper: true }
+export type Rules = { budget: number; maxLoss: number; dailyLoss: number; tradesPerDay: number; minRR: number; paper: boolean; autopilot: boolean; autoScope: number }
+export const defaultRules: Rules = { budget: 5000, maxLoss: 50, dailyLoss: 150, tradesPerDay: 3, minRR: 2, paper: true, autopilot: false, autoScope: 15 }
 
 function Row({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
@@ -50,6 +50,16 @@ export function RulesDrawer({ rules, onChange }: { rules: Rules; onChange: (r: R
               <Row label="حد الخسارة اليومي" value={`$${draft.dailyLoss}`}><Range value={draft.dailyLoss} min={25} max={1500} step={25} onChange={(v) => set('dailyLoss', v)} /></Row>
               <Row label="صفقات في اليوم" value={`${draft.tradesPerDay}`}><Range value={draft.tradesPerDay} min={1} max={10} step={1} onChange={(v) => set('tradesPerDay', v)} /></Row>
               <Row label="أدنى عائد إلى مخاطرة" value={`${draft.minRR.toFixed(1)}R`}><Range value={draft.minRR} min={1} max={4} step={0.5} onChange={(v) => set('minRR', v)} /></Row>
+              <div className="flex items-center justify-between border-b border-ink-3 py-4">
+                <div>
+                  <div className="text-sm text-ivory-2">الطيار الآلي الورقي</div>
+                  <div className="text-xs text-mute">يفتح صفقات ورقية بنفسه حين تجتمع القواعد: اختراق النطاق الافتتاحي بسعر أبيان، وآلة الزمن تميل إلى الهدف، وضمن حدودك. يعمل والصفحة مفتوحة فقط.</div>
+                </div>
+                <Switch.Root checked={draft.autopilot} onCheckedChange={(v) => set('autopilot', v)} className="relative h-6 w-11 shrink-0 rounded-full bg-ink-4 data-[state=checked]:bg-saffron/80" aria-label="الطيار الآلي الورقي">
+                  <Switch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-ivory transition-transform data-[state=checked]:-translate-x-5" />
+                </Switch.Root>
+              </div>
+              {draft.autopilot && <Row label="كم سهماً يراقب من الرادار" value={`${draft.autoScope}`}><Range value={draft.autoScope} min={5} max={40} step={5} onChange={(v) => set('autoScope', v)} /></Row>}
               <div className="flex items-center justify-between py-4">
                 <div>
                   <div className="text-sm text-ivory-2">تداول ورقي</div>
