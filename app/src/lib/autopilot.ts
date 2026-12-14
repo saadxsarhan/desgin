@@ -6,6 +6,7 @@ import type { Rules } from '@/components/rules-drawer'
 import type { Paper } from './paper'
 import type { PriceMap } from './live-price'
 import { nyNow } from './market'
+import { heartbeat } from './heartbeat'
 import { OR_BARS, LAST_ENTRY_BAR, LAST_BAR, floorCents, r2, buildPool, simulate, lean, loadSessions, loadToday, type Session } from './timemachine'
 
 export type AutoEvent = { at: number; symbol: string; kind: 'opened' | 'skipped' | 'blocked'; text: string }
@@ -31,6 +32,7 @@ export function useAutopilot(enabled: boolean, rules: Rules, paper: Paper, symbo
       busy.current = true
       try {
         setLastCheck(Date.now())
+        heartbeat({ enabled: true, symbols, open: paper.state.trades.filter((x) => x.status === 'open').map((x) => x.symbol), todayTrades: paper.state.trades.filter((x) => x.day === today).length, log: log.slice(0, 5) })
         const t = await loadToday()
         if (!t || t.day !== today) return
         const curMin = clock.minutes

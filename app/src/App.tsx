@@ -16,6 +16,7 @@ import { useTickRecorder } from '@/lib/ticks'
 import { PaperBook } from '@/components/paper-book'
 import { AutopilotCard } from '@/components/autopilot-card'
 import { useAutopilot } from '@/lib/autopilot'
+import { heartbeat } from '@/lib/heartbeat'
 import { useRadar } from '@/lib/radar'
 import { useMemo } from 'react'
 
@@ -45,6 +46,7 @@ export default function App() {
   const priceSymbols = useMemo(() => Array.from(new Set([...openSymbols, ...watch])), [openSymbols.join(','), watch.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
   const prices = usePrices(priceSymbols)
   const auto = useAutopilot(rules.autopilot, rules, paper, watch, prices)
+  useEffect(() => { if (!rules.autopilot && paper.state.ready) heartbeat({ enabled: false }) }, [rules.autopilot, paper.state.ready])
   usePaperEngine(paper, prices)
   useTickRecorder({ symbol: '' }, prices)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: يعمل في المحادثة. اطلبه هناك باسم السهم.`, icon: <c.icon size={18} /> })
