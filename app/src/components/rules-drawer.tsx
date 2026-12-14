@@ -39,9 +39,9 @@ export function RulesDrawer({ rules, onChange }: { rules: Rules; onChange: (r: R
       </Drawer.Trigger>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/70" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88vh] w-full max-w-xl rounded-t-3xl border-t border-ink-4 bg-ink-2 outline-none">
-          <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-ink-4" />
-          <div className="overflow-y-auto px-6 pb-8 pt-4">
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88vh] w-full max-w-xl flex-col rounded-t-3xl border-t border-ink-4 bg-ink-2 outline-none">
+          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-ink-4" />
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
             <Drawer.Title className="text-xl font-semibold">قواعدي</Drawer.Title>
             <Drawer.Description className="mt-1 text-sm text-mute">مدير المخاطر يرفض أي أمر يخرج عن هذه الحدود، قبل أن يصل إلى الوسيط.</Drawer.Description>
             <div className="mt-4">
