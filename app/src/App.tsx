@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { IconMoonStars, IconShieldCheck, IconRadar2, IconChartCandle, IconNotebook } from '@tabler/icons-react'
 import { JournalView } from '@/components/journal'
@@ -47,7 +47,10 @@ export default function App() {
   const priceSymbols = useMemo(() => Array.from(new Set([...openSymbols, ...watch])), [openSymbols.join(','), watch.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
   const prices = usePrices(priceSymbols)
   const auto = useAutopilot(rules.autopilot, rules, paper, watch, prices)
-  useEffect(() => { if (!rules.autopilot && paper.state.ready) heartbeat({ enabled: false }) }, [rules.autopilot, paper.state.ready])
+  // a status document every minute, from the latest values, whether or not the autopilot had anything to do
+  const hb = { enabled: rules.autopilot, symbols: watch, radarLoaded: radar !== undefined, radarRows: (radar?.open?.rows?.length ?? 0) + (radar?.pre?.rows?.length ?? 0), prices: Object.keys(prices).length, open: openSymbols, todayTrades: paper.state.trades.filter((t) => t.day === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())).length, log: auto.log.slice(0, 5), lastCheck: auto.lastCheck, backend: paper.state.backend }
+  const hbRef = useRef(hb); hbRef.current = hb
+  useEffect(() => { const tick = () => heartbeat(hbRef.current as unknown as Record<string, unknown>, true); const id = window.setInterval(tick, 60_000); const t0 = window.setTimeout(tick, 8_000); return () => { window.clearInterval(id); window.clearTimeout(t0) } }, [])
   usePaperEngine(paper, prices)
   useTickRecorder({ symbol: '' }, prices)
   const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: يعمل في المحادثة. اطلبه هناك باسم السهم.`, icon: <c.icon size={18} /> })

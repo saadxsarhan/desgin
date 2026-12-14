@@ -11,8 +11,8 @@ function statusDoc() {
   return docP
 }
 let last = 0
-export async function heartbeat(v: Record<string, unknown>) {
-  if (Date.now() - last < 55_000) return
+export async function heartbeat(v: Record<string, unknown>, force = false) {
+  if (!force && Date.now() - last < 55_000) return
   last = Date.now()
   const d = await statusDoc()
   if (!d) return
