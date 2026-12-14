@@ -6,6 +6,8 @@ import { usePrices } from '@/lib/live-price'
 import { tagName } from '@/lib/news'
 import { nyNow } from '@/lib/market'
 import { useRadar, type RadarList, type RadarRow } from '@/lib/radar'
+import { AccuracyCard } from '@/components/accuracy-card'
+import type { Rules } from '@/components/rules-drawer'
 
 const pct = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`
 const Tone = ({ v, children }: { v: number; children: React.ReactNode }) => <span className={v > 0 ? 'text-mint' : v < 0 ? 'text-coral' : 'text-ivory'}>{children}</span>
@@ -75,7 +77,7 @@ function List({ list, kind, prices, go }: { list: RadarList | null; kind: 'pre' 
   )
 }
 
-export function RadarView({ go }: { go: (s: string) => void }) {
+export function RadarView({ go, rules }: { go: (s: string) => void; rules: Rules }) {
   const radar = useRadar()
   const clock = nyNow()
   const [tab, setTab] = useState<'pre' | 'open'>(clock.session === 'pre' || clock.session === 'closed' ? 'pre' : 'open')
@@ -115,6 +117,7 @@ export function RadarView({ go }: { go: (s: string) => void }) {
           <div><span className="text-ivory-2">الخبر:</span> عناوين آخر 18 ساعة بوسمها وميولها. فجوة بلا خبر تُغلق غالباً. تحليل تعليمي، لا توصية.</div>
         </div>
       </article>
+      <div className="mt-6"><AccuracyCard rules={rules} /></div>
     </section>
   )
 }

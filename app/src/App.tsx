@@ -69,7 +69,7 @@ export default function App() {
         </div>
       </header>
 
-      {symbol === 'radar' ? <RadarView go={go} /> : (
+      {symbol === 'radar' ? <RadarView go={go} rules={rules} /> : (
       <StockView
         key={symbol}
         symbol={symbol}

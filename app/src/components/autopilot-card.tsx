@@ -15,7 +15,7 @@ export function AutopilotCard({ enabled, symbols, log, lastCheckLabel }: { enabl
         {enabled && <span className="num text-xs text-mute">يراقب {symbols.length} سهماً{lastCheckLabel ? ` · آخر فحص ${lastCheckLabel} نيويورك` : ''}</span>}
       </div>
       {!enabled ? (
-        <p className="mt-3 max-w-prose text-sm leading-relaxed text-ivory-2">شغّله من «قواعدي». حين يعمل، يراقب أسهم الرادار بسعر أبيان كل دقيقة، ويفتح صفقة ورقية بنفسه عند اختراق النطاق الافتتاحي إن مالت آلة الزمن إلى الهدف وبقيت الصفقة ضمن حدودك. الدفتر يغلقها عند الوقف أو الهدف أو 3:55. لا يلمس حسابك الحقيقي أبداً.</p>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-ivory-2">دقته على الماضي في صفحة <a href="#radar" className="text-saffron-2 underline underline-offset-4">رادار الافتتاح</a>. شغّله من «قواعدي». حين يعمل، يراقب أسهم الرادار بسعر أبيان كل دقيقة، ويفتح صفقة ورقية بنفسه عند اختراق النطاق الافتتاحي إن مالت آلة الزمن إلى الهدف وبقيت الصفقة ضمن حدودك. الدفتر يغلقها عند الوقف أو الهدف أو 3:55. لا يلمس حسابك الحقيقي أبداً.</p>
       ) : (
         <>
           <p className="mt-2 text-xs leading-relaxed text-mute">الأسهم المراقبة: <span dir="ltr" className="num">{symbols.join(' · ')}</span></p>
