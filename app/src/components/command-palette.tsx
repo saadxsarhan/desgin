@@ -7,20 +7,22 @@ import {
   IconBuildingBank, IconBellRinging, IconReportAnalytics, IconGavel, IconSearch, IconChartCandle, IconNotebook,
 } from '@tabler/icons-react'
 
-export type Cmd = { id: string; title: string; hint: string; icon: typeof IconRadar2; group: 'سلسلة الصفقة' | 'أثناء الصفقة' | 'على جدول' }
+export type Where = 'page' | 'chat' | 'none'
+export type Cmd = { id: string; title: string; hint: string; icon: typeof IconRadar2; group: 'سلسلة الصفقة' | 'أثناء الصفقة' | 'على جدول'; where: Where }
+export const whereLabel: Record<Where, string> = { page: 'في الصفحة', chat: 'في المحادثة فقط', none: 'غير متاح هنا' }
 
 export const commands: Cmd[] = [
-  { id: 'scanner', title: 'امسح السوق', hint: 'trader-scanner', icon: IconRadar2, group: 'سلسلة الصفقة' },
-  { id: 'news', title: 'أخبار قائمة المراقبة', hint: 'trader-news', icon: IconNews, group: 'سلسلة الصفقة' },
-  { id: 'entry', title: 'راقب الدخول', hint: 'trader-entry', icon: IconDoorEnter, group: 'سلسلة الصفقة' },
-  { id: 'exit', title: 'خطّط الخروج', hint: 'trader-exit', icon: IconDoorExit, group: 'سلسلة الصفقة' },
-  { id: 'timemachine', title: 'شغّل آلة الزمن', hint: 'trader-timemachine', icon: IconHourglassHigh, group: 'سلسلة الصفقة' },
-  { id: 'budget', title: 'حدّد حجم المركز', hint: 'trader-budget', icon: IconWallet, group: 'سلسلة الصفقة' },
-  { id: 'risk', title: 'افحص المخاطر', hint: 'trader-risk', icon: IconShieldCheck, group: 'سلسلة الصفقة' },
-  { id: 'broker', title: 'أرسل إلى الوسيط', hint: 'trader-broker', icon: IconBuildingBank, group: 'سلسلة الصفقة' },
-  { id: 'alerts', title: 'نبّهني عند سعر', hint: 'trader-alerts', icon: IconBellRinging, group: 'أثناء الصفقة' },
-  { id: 'analyst', title: 'حلّل نتائج الأرباح', hint: 'trader-analyst', icon: IconReportAnalytics, group: 'على جدول' },
-  { id: 'pelosi', title: 'صفقات الكونغرس', hint: 'trader-pelosi', icon: IconGavel, group: 'على جدول' },
+  { id: 'scanner', title: 'امسح السوق', hint: 'trader-scanner', icon: IconRadar2, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'news', title: 'أخبار قائمة المراقبة', hint: 'trader-news', icon: IconNews, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'entry', title: 'راقب الدخول', hint: 'trader-entry', icon: IconDoorEnter, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'exit', title: 'خطّط الخروج', hint: 'trader-exit', icon: IconDoorExit, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'timemachine', title: 'شغّل آلة الزمن', hint: 'trader-timemachine', icon: IconHourglassHigh, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'budget', title: 'حدّد حجم المركز', hint: 'trader-budget', icon: IconWallet, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'risk', title: 'افحص المخاطر', hint: 'trader-risk', icon: IconShieldCheck, group: 'سلسلة الصفقة', where: 'page' },
+  { id: 'broker', title: 'أرسل إلى الوسيط', hint: 'trader-broker', icon: IconBuildingBank, group: 'سلسلة الصفقة', where: 'none' },
+  { id: 'alerts', title: 'نبّهني عند سعر', hint: 'trader-alerts', icon: IconBellRinging, group: 'أثناء الصفقة', where: 'page' },
+  { id: 'analyst', title: 'حلّل نتائج الأرباح', hint: 'trader-analyst', icon: IconReportAnalytics, group: 'على جدول', where: 'chat' },
+  { id: 'pelosi', title: 'صفقات الكونغرس', hint: 'trader-pelosi', icon: IconGavel, group: 'على جدول', where: 'chat' },
 ]
 
 export function CommandPalette({ onRun, stocks, onPick, current }: { onRun: (c: Cmd) => void; stocks: Stock[]; onPick: (symbol: string) => void; current: string }) {
@@ -95,6 +97,7 @@ export function CommandPalette({ onRun, stocks, onPick, current }: { onRun: (c: 
                       <Command.Item key={c.id} value={`${c.title} ${c.hint}`} onSelect={() => { setOpen(false); onRun(c) }}>
                         <c.icon size={18} className="text-saffron" />
                         <span className="flex-1">{c.title}</span>
+                        <span className={`text-xs ${c.where === 'page' ? 'text-mute' : 'text-coral'}`}>{whereLabel[c.where]}</span>
                         <span dir="ltr" className="text-xs text-mute">/{c.hint}</span>
                       </Command.Item>
                     ))}

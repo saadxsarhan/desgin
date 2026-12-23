@@ -5,9 +5,9 @@ type Db = { doc(path: string): DocRef }
 let docP: Promise<DocRef | null> | null = null
 function statusDoc() {
   if (docP) return docP
-  const use = window.claude?.use
-  if (typeof use !== 'function') return (docP = Promise.resolve(null))
-  docP = (use('db') as Promise<Db | null>).then((db) => (db ? db.doc('status/autopilot') : null)).catch(() => null)
+  const bridgeUse = window.claude?.use // the artifact bridge's capability loader, not React's use()
+  if (typeof bridgeUse !== 'function') return (docP = Promise.resolve(null))
+  docP = (bridgeUse('db') as Promise<Db | null>).then((db) => (db ? db.doc('status/autopilot') : null)).catch(() => null)
   return docP
 }
 let last = 0

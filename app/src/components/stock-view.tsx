@@ -12,6 +12,11 @@ import { SummaryCard } from '@/components/summary'
 import { LiveLine } from '@/components/live-line'
 import { useTickRecorder } from '@/lib/ticks'
 import type { Rules } from '@/components/rules-drawer'
+import { useEffect } from 'react'
+import { toast } from 'sonner'
+
+export type Focus = { id: string; n: number }
+const stepOf: Record<string, number> = { news: 2, entry: 3, exit: 4, timemachine: 5, budget: 6, risk: 7 }
 
 export type NewsItem = { t: string; src: string; title: string; tag: string; href: string }
 
@@ -42,7 +47,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: React.ReactNod
 }
 const pctOf = (a: number, b: number) => `${Math.abs((a / b - 1) * 100).toFixed(0)}%`
 
-export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { symbol: string; stock?: Stock; builtAt: string; rules: Rules; news?: NewsItem[]; newsNote?: string }) {
+export function StockView({ symbol, stock, builtAt, rules, focus }: { symbol: string; stock?: Stock; builtAt: string; rules: Rules; focus?: Focus }) {
   const live = useLivePrice(symbol)
   const shariah = useShariah(symbol)
   const bars = useBars(symbol)
@@ -51,6 +56,24 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
   const a = useAnalysis(sessions, rules, today)
   const nw = useNews(symbol)
   useTickRecorder({ symbol, price: 'price' in live ? live.price : undefined, at: 'at' in live ? live.at : undefined }, {})
+  const newsNote = nw?.data?.sentiment ? `${nw.data.items.length} عنواناً، ميول ${nw.data.sentiment.index > 0 ? '+' : ''}${nw.data.sentiment.index.toFixed(0)} من 100` : undefined
+  const steps = a ? ladder(a, rules, newsNote) : null
+
+  // A palette command scrolls to the card that already answers it and repeats that step's current reading. Nothing runs
+  // outside this page: the reading comes from the analysis above, computed from the loaded files and the live price.
+  useEffect(() => {
+    if (!focus) return
+    const target = focus.id === 'news' ? 'card-news' : focus.id === 'alerts' || focus.id === 'timemachine' ? 'card-decision' : 'card-ladder'
+    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const n = stepOf[focus.id]
+    if (n && steps) {
+      const st = steps.find((x) => x.n === n)
+      const li = document.querySelector(`#card-ladder li[data-step="${n}"]`) as HTMLElement | null
+      if (li) { li.dataset.hot = 'true'; window.setTimeout(() => { delete li.dataset.hot }, 2400) }
+      if (st) toast(`${st.n}. ${st.name} · ${symbol}`, { description: `${st.status === 'done' ? 'تمّت' : st.status === 'blocked' ? 'موقوفة' : 'لم تُحسب بعد'}: ${st.note}`, duration: 9000 })
+    } else if (focus.id === 'alerts') toast('التنبيه من زر «نبّهني عند الاختراق» في بطاقة القرار', { description: 'يراقب سعر أبيان الإرشادي والصفحة مفتوحة على السهم.' })
+    else if (!a) toast(`لا تحليل لـ ${symbol}`, { description: stock ? 'شموع الجلسات لم تُحمَّل بعد.' : 'الرمز خارج قاعدة التحليل المحفوظة: السعر والتصنيف الشرعي من أبيان فقط.' })
+  }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const trend = stock ? (stock.px > stock.ma20 && stock.ma20 > stock.ma50 ? 'صاعد' : stock.px < stock.ma20 && stock.ma20 < stock.ma50 ? 'هابط' : 'متذبذب') : null
   const header = (
@@ -124,7 +147,7 @@ export function StockView({ symbol, stock, builtAt, rules, news, newsNote }: { s
             </div>
           )}
         </article>
-        <NewsCard symbol={symbol} news={nw?.data ?? (news ? { items: news.map((n) => ({ t: new Date().toISOString(), title: n.title, link: n.href, src: n.src, tags: [], score: 0, mentions: true })), sentiment: null } : null)} builtAt={nw?.builtAt ?? ''} loading={nw === undefined} freshSince={nw?.freshSince} />
+        <div id="card-news"><NewsCard symbol={symbol} news={nw?.data ?? null} builtAt={nw?.builtAt ?? ''} loading={nw === undefined} freshSince={nw?.freshSince} /></div>
       </section>
 
       <section className="mt-6">

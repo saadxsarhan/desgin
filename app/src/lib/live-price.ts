@@ -46,7 +46,7 @@ export function useLivePrice(symbol: string): Live {
       }, { refetchInterval: EVERY_MS, cache: { staleTime: EVERY_MS - 5_000, gcTime: 6 * 60 * 60_000 } })
     }
     const stop = () => { unsub?.(); unsub = null; setLive({ state: 'paused', ...last }) }
-    const tick = () => { if (stopped) return; nyNow().open ? start() : stop() }
+    const tick = () => { if (stopped) return; if (nyNow().open) start(); else stop() }
 
     const use = window.claude?.use
     if (!symbol || typeof use !== 'function') return

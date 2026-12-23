@@ -1,52 +1,112 @@
-import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useEffect, useMemo, useState } from 'react'
+import { Area, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { IconDatabase, IconActivity } from '@tabler/icons-react'
 import { lineLabel } from '@/components/fan-chart'
-import { useTicks } from '@/lib/ticks'
+import { Tip } from '@/components/ui/tooltip'
+import { useTicks, nyDay } from '@/lib/ticks'
 import { nyNow, sessionName } from '@/lib/market'
+import { loadToday, type Today } from '@/lib/timemachine'
+import { applyFetch, buildSessionChart, initialFetchState, type FetchState } from '@/lib/session-chart'
 
 const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false })
-const minutesNY = (ms: number) => { const [h, m] = fmt.format(new Date(ms)).split(':').map(Number); return h * 60 + m }
+const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(Math.round(m) % 60).padStart(2, '0')}`
 
-export function LiveLine({ symbol, lastClose, orHigh, orLow }: { symbol: string; lastClose?: number; orHigh?: number; orLow?: number }) {
+// The raw today.json: fetched past the browser cache on mount, every minute while the tab is visible, and the moment the
+// tab comes back from the background. Overlapping answers are reconciled by applyFetch: data never regresses and the
+// check status follows the latest request. A failed re-fetch keeps the last file that arrived and says so.
+function useTodayFile(): FetchState<Today> {
+  const [st, setSt] = useState<FetchState<Today>>(initialFetchState<Today>())
+  useEffect(() => {
+    let on = true, seq = 0
+    const pull = () => { const mine = ++seq; loadToday(true).then((v) => { if (on) setSt((s) => applyFetch(s, { seq: mine, at: Date.now(), file: v })) }) }
+    pull()
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') pull() }, 60_000)
+    const onVis = () => { if (document.visibilityState === 'visible') pull() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => { on = false; window.clearInterval(id); document.removeEventListener('visibilitychange', onVis) }
+  }, [])
+  return st
+}
+
+export function LiveLine({ symbol, lastClose }: { symbol: string; lastClose?: number; orHigh?: number; orLow?: number }) {
   const ticks = useTicks(symbol)
+  const { file, checkedAt, failedSince } = useTodayFile()
   const clock = nyNow()
-  const data = ticks.map(([t, p]) => ({ t, m: minutesNY(t), p }))
-  const todayOr = data.filter((d) => d.m >= 570 && d.m < 585)
-  const liveHigh = todayOr.length >= 2 ? Math.max(...todayOr.map((d) => d.p)) : undefined
-  const liveLow = todayOr.length >= 2 ? Math.min(...todayOr.map((d) => d.p)) : undefined
-  const first = data[0]?.p, last = data[data.length - 1]?.p
-  const chg = first && last ? ((last / first - 1) * 100) : null
-  const ys = [...data.map((d) => d.p), lastClose, liveHigh, liveLow].filter((x): x is number => typeof x === 'number' && isFinite(x))
+  const today = nyDay()
+  const chart = useMemo(() => (file === undefined ? null : buildSessionChart({ file, symbol, ticks, now: { day: today, minutes: clock.minutes, session: clock.session } })), [file, symbol, ticks, today, clock.minutes, clock.session])
+
+  if (!chart) return <article className="rounded-hero bg-ink-2/60 p-6"><h2 className="text-base font-semibold">جلسة اليوم</h2><div className="mt-4 h-24 animate-pulse rounded-2xl bg-ink-3/60" /></article>
+  const { record, live } = chart
+  const recData = record.points.map((p) => ({ m: p.m + 5, c: p.c, hl: p.c === null ? null : [p.l, p.h] as [number, number] }))
+  const liveData = live.points.map((p) => ({ m: p.m, p: p.p, pf: p.flat ? p.p : null, t: p.t }))
+  const recSeries = recData.map((d) => ({ ...d, kind: 'rec' as const }))
+  const liveSeries = liveData.map((d) => ({ m: d.m, p: d.p, pf: d.pf, t: d.t, kind: 'live' as const }))
+  // the chart-level rows only drive the tooltip's x position; every series draws from its own array above
+  const xRows = [...recSeries.map((d) => ({ m: d.m })), ...liveSeries.map((d) => ({ m: d.m }))].sort((a, b) => a.m - b.m)
+  const ys = [...recData.flatMap((d) => (d.hl ? d.hl : [])), ...liveData.map((d) => d.p ?? NaN), lastClose ?? NaN].filter((x) => Number.isFinite(x)) as number[]
   const lo = ys.length ? Math.min(...ys) : 0, hi = ys.length ? Math.max(...ys) : 1
-  const pad = Math.max((hi - lo) * 0.15, (hi || 1) * 0.002)
-  const domainX = clock.session === 'pre' || (data.length && data[0].m < 570) ? [240, 1200] : [570, clock.session === 'after' ? 1200 : 960]
+  const pad = Math.max((hi - lo) * 0.12, (hi || 1) * 0.002)
+  const nothing = record.points.length === 0 && live.count === 0
+  const recordLabel = record.status === 'ok' ? `شموع Yahoo كل 5 دقائق · ${record.bars} شمعة · آخر شمعة تنتهي ${hhmm(record.lastBarEnd ?? 570)} · حُدّث الملف ${record.asof}${record.staleMinutes ? ` · متأخرة ${record.staleMinutes} د` : record.complete ? ' · الجلسة مكتملة' : ''}` : record.status === 'older-day' ? `ملف الشموع من ${record.day}` : record.status === 'no-symbol' ? 'لا شموع لهذا الرمز اليوم' : record.status === 'empty' ? 'ملف اليوم بلا شموع بعد' : 'سجل الشموع غير متاح'
+  const liveLabel = live.count ? `أبيان بالدقيقة · ${live.count} عيّنة · ${hhmm(live.firstMin!)} إلى ${hhmm(live.lastMin!)}${live.breaks ? ` · ${live.breaks} انقطاع` : ''}` : 'لا عيّنات أبيان بعد'
 
   return (
     <article className="rounded-hero bg-ink-2/60 p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">جلسة اليوم مباشرة <span className="text-xs font-normal text-mute">خط من سعر أبيان كل دقيقة</span></h2>
-        <span className="num text-xs text-mute">{data.length ? `${data.length} نقطة منذ ${fmt.format(new Date(data[0].t))} نيويورك${chg !== null ? ` · ${chg >= 0 ? '+' : ''}${chg.toFixed(2)}% منذ أول نقطة` : ''}` : sessionName[clock.session]}</span>
+        <h2 className="text-base font-semibold">جلسة {record.status === 'older-day' ? record.day : today} <span className="text-xs font-normal text-mute">{sessionName[clock.session]} · نيويورك {clock.label}</span></h2>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Tip label="السجل: شموع الخمس دقائق المكتملة من Yahoo، تصل مع التجديد المجدول كل ساعة. وقت تحديث الملف هو وقت تشغيل التجديد، لا وقت آخر تداول. الخط الرمادي المتقطع هو إغلاق كل شمعة والظل مداها."><span className="num inline-flex items-center gap-1 rounded-full bg-ink-3 px-2 py-0.5 text-ivory-2"><IconDatabase size={12} /> {recordLabel}</span></Tip>
+          <Tip label="آخر مرة طلبت فيها الصفحة ملف الشموع من الخادم متجاوزةً ذاكرة المتصفح. يُعاد الطلب كل دقيقة والصفحة ظاهرة، وفور العودة إليها من الخلفية."><span className={`num inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${failedSince ? 'bg-coral/15 text-coral' : 'bg-ink-3 text-mute'}`}>{failedSince ? `تعذّر التجديد منذ ${fmt.format(new Date(failedSince))}` : checkedAt ? `فُحص الملف ${fmt.format(new Date(checkedAt))}` : 'لم يُفحص بعد'}</span></Tip>
+          <Tip label="العيّنات الحية: قيمة أبيان الإرشادية التي سجّلتها هذه الصفحة كل دقيقة وهي مفتوحة على السهم. تنقطع حين تُغلق الصفحة أو تنتقل إلى سهم آخر."><span className="num inline-flex items-center gap-1 rounded-full bg-ink-3 px-2 py-0.5 text-ivory"><IconActivity size={12} /> {liveLabel}</span></Tip>
+        </div>
       </div>
-      {data.length < 2 ? (
-        <p className="mt-4 text-sm leading-relaxed text-mute">{clock.session === 'closed' ? 'السوق مغلق. يبدأ الخط مع أول سعر يصل من أبيان في جلسة ما قبل الافتتاح عند 4:00 صباحاً نيويورك، ما دامت الصفحة مفتوحة.' : 'يبدأ الرسم بعد دقيقتين من فتح الصفحة، مع أول سعرين من أبيان. ما فاتك قبل فتح الصفحة لا يُرسم.'}</p>
+
+      {nothing ? (
+        <p className="mt-4 text-sm leading-relaxed text-mute">{chart.notes.join(' ')}</p>
       ) : (
-        <div className="mt-4 h-[220px]" dir="ltr" role="img" aria-label={`خط سعر ${symbol} اليوم من ${data.length} نقطة`}>
+        <div className="mt-4 h-[240px]" dir="ltr" role="img" aria-label={`جلسة ${symbol}: ${record.bars} شمعة من Yahoo و${live.count} عيّنة من أبيان`}>
           <ResponsiveContainer>
-            <LineChart data={data} margin={{ top: 10, right: 52, bottom: 0, left: 12 }}>
-              <XAxis dataKey="m" type="number" domain={domainX} ticks={[240, 360, 480, 570, 660, 780, 900, 960, 1080, 1200].filter((v) => v >= domainX[0] && v <= domainX[1])} tickFormatter={(v) => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`} tickLine={false} axisLine={{ stroke: 'var(--color-ink-4)' }} />
+            <ComposedChart data={xRows} margin={{ top: 10, right: 52, bottom: 0, left: 12 }}>
+              <XAxis dataKey="m" type="number" domain={chart.xDomain} ticks={[240, 360, 480, 570, 660, 780, 900, 960, 1080, 1200].filter((v) => v >= chart.xDomain[0] && v <= chart.xDomain[1])} tickFormatter={(v) => hhmm(v)} tickLine={false} axisLine={{ stroke: 'var(--color-ink-4)' }} allowDuplicatedCategory={false} />
               <YAxis orientation="right" domain={[lo - pad, hi + pad]} tickLine={false} axisLine={false} width={50} tickFormatter={(v) => (hi - lo > 5 ? v.toFixed(0) : v.toFixed(2))} />
-              <Tooltip cursor={{ stroke: 'var(--color-ivory-2)', strokeDasharray: '3 3' }} content={({ active, payload }) => { if (!active || !payload?.length) return null; const d = payload[0].payload as (typeof data)[number]; return <div dir="rtl" className="num rounded-xl bg-ivory px-3 py-2 text-xs text-ink shadow-lg">{fmt.format(new Date(d.t))} نيويورك · {d.p.toFixed(2)}</div> }} />
-              {lastClose && <ReferenceLine y={lastClose} stroke="var(--color-mute)" strokeDasharray="2 4" label={lineLabel(`آخر إغلاق ${lastClose}`, 'var(--color-mute)')} />}
-              {liveHigh && <ReferenceLine y={liveHigh} stroke="var(--chart-target)" strokeDasharray="6 4" label={lineLabel(`قمة نطاق اليوم ${liveHigh.toFixed(2)} تقريبي`, 'var(--chart-target)')} />}
-              {liveLow && <ReferenceLine y={liveLow} stroke="var(--chart-stop)" strokeDasharray="6 4" label={lineLabel(`قاع نطاق اليوم ${liveLow.toFixed(2)} تقريبي`, 'var(--chart-stop)', false)} />}
-              {!liveHigh && orHigh && orLow && <ReferenceLine y={orHigh} stroke="var(--color-ink-4)" label={lineLabel(`قمة نطاق الجلسة السابقة ${orHigh}`, 'var(--color-mute)')} />}
+              <Tooltip cursor={{ stroke: 'var(--color-ivory-2)', strokeDasharray: '3 3' }} content={({ active, payload, label }) => {
+                if (!active || !payload?.length) return null
+                // Each series is matched on its own time: a row appears only when that series really has a point
+                // within 2.5 minutes of the cursor, so a gap shows nothing and two sources are never implied simultaneous.
+                const cursor = typeof label === 'number' ? label : Number(label)
+                const near = (m: number) => Number.isFinite(cursor) && Math.abs(m - cursor) <= 2.5
+                const rows = payload.map((x) => x.payload as { m: number; c?: number | null; hl?: [number, number] | null; p?: number | null; kind: 'rec' | 'live'; t?: number })
+                const rec = rows.find((r) => r.kind === 'rec' && r.c != null && near(r.m)), lv = rows.find((r) => r.kind === 'live' && r.p != null && near(r.m))
+                if (!rec && !lv) return null
+                return (
+                  <div dir="rtl" className="num space-y-0.5 rounded-xl bg-ivory px-3 py-2 text-xs text-ink shadow-lg">
+                    {rec && <div>شمعة Yahoo {hhmm(rec.m - 5)} إلى {hhmm(rec.m)} · إغلاق {rec.c?.toFixed(2)} · المدى {rec.hl?.[0].toFixed(2)} إلى {rec.hl?.[1].toFixed(2)}</div>}
+                    {lv && <div>عيّنة أبيان سُجّلت في الصفحة {lv.t ? fmt.format(new Date(lv.t)) : hhmm(lv.m)} · {lv.p?.toFixed(2)}</div>}
+                  </div>
+                )
+              }} />
+              {record.unknownFrom !== undefined && <ReferenceArea x1={record.unknownFrom} x2={Math.min(chart.xDomain[1], Math.max(record.unknownFrom + 1, clock.session === 'regular' ? clock.minutes : 960))} fill="var(--color-ink-4)" fillOpacity={0.25} label={lineLabel('بلا سجل بعد', 'var(--color-mute)')} />}
+              {lastClose && <ReferenceLine y={lastClose} stroke="var(--color-mute)" strokeDasharray="2 4" label={lineLabel(`آخر إغلاق محفوظ ${lastClose}`, 'var(--color-mute)')} />}
+              {record.orHigh && <ReferenceLine y={record.orHigh} stroke="var(--chart-target)" strokeDasharray="6 4" label={lineLabel(`قمة النطاق الافتتاحي ${record.orHigh}`, 'var(--chart-target)')} />}
+              {record.orLow && <ReferenceLine y={record.orLow} stroke="var(--chart-stop)" strokeDasharray="6 4" label={lineLabel(`قاع النطاق الافتتاحي ${record.orLow}`, 'var(--chart-stop)', false)} />}
               <ReferenceLine x={570} stroke="var(--color-ink-4)" />
               <ReferenceLine x={960} stroke="var(--color-ink-4)" />
-              <Line type="monotone" dataKey="p" stroke="var(--color-ivory)" strokeWidth={1.75} dot={false} isAnimationActive={false} />
-            </LineChart>
+              <Area data={recSeries} type="stepAfter" dataKey="hl" stroke="none" fill="var(--color-ivory)" fillOpacity={0.08} connectNulls={false} isAnimationActive={false} />
+              <Line data={recSeries} type="stepAfter" dataKey="c" stroke="var(--color-ivory-2)" strokeWidth={1.25} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line data={liveSeries} type="monotone" dataKey="p" stroke="var(--color-ivory)" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line data={liveSeries} type="monotone" dataKey="pf" stroke="var(--color-ink)" strokeWidth={3} strokeDasharray="2 5" dot={false} connectNulls={false} isAnimationActive={false} />
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-mute">نقطة كل دقيقة من قيمة أبيان الإرشادية، تُحفظ في حسابك فلا تضيع عند التحديث. الخط يبدأ من لحظة فتح الصفحة ولا يملأ ما قبلها. نطاق اليوم يُقدَّر من نقاط 9:30 إلى 9:45 وهو تقريبي.</p>
+
+      {!nothing && (chart.notes.length > 0 || failedSince) && (
+        <ul className="mt-3 space-y-1 text-xs leading-relaxed text-mute">
+          {failedSince && <li className="text-coral">• تعذّر تجديد ملف الشموع منذ {fmt.format(new Date(failedSince))}{record.asof ? `؛ المعروض آخر نسخة وصلت (حُدّثت ${record.asof})` : ''}. يُعاد الطلب كل دقيقة.</li>}
+          {chart.notes.map((n) => <li key={n}>• {n}</li>)}
+        </ul>
+      )}
+      <p className="mt-3 text-xs leading-relaxed text-mute">خطان لمصدرين: الرمادي المتقطع سجل الشموع من Yahoo، والفاتح المتصل عيّنات أبيان التي شهدتها الصفحة، ويُنقَّط حيث تكررت القيمة نفسها. زمن العيّنة هو زمن تسجيلها في الصفحة لا زمن السعر عند أبيان، وتأخر أبيان غير مقاس. الفجوات تبقى فجوات ولا تُوصل، والمنطقة المظللة هي ما لم يصل بعد.</p>
     </article>
   )
 }

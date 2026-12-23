@@ -16,9 +16,9 @@ const key = (symbol: string, day: string) => `${symbol}_${day}`
 let colP: Promise<ColRef | null> | null = null
 function col(): Promise<ColRef | null> {
   if (colP) return colP
-  const use = window.claude?.use
-  if (typeof use !== 'function') return (colP = Promise.resolve(null))
-  colP = Promise.all([use('db') as Promise<Db | null>, use('user') as Promise<User | null>]).then(async ([db, user]) => {
+  const bridgeUse = window.claude?.use // the artifact bridge's capability loader, not React's use()
+  if (typeof bridgeUse !== 'function') return (colP = Promise.resolve(null))
+  colP = Promise.all([bridgeUse('db') as Promise<Db | null>, bridgeUse('user') as Promise<User | null>]).then(async ([db, user]) => {
     if (!db || !user) return null
     const id = await user.id()
     return db.collection(`data/users/${id}/lists/ticks`)
@@ -46,7 +46,6 @@ export async function recordTick(symbol: string, price: number, at: number) {
   const cur = memory.get(k) ?? (await loadTicks(symbol, day))
   const last = cur[cur.length - 1]
   if (last && at - last[0] < 55_000) return
-  if (last && last[1] === price && at - last[0] < 5 * 60_000) return
   const next = [...cur, [at, price] as Tick]
   memory.set(k, next); notify(k)
   const c = await col()

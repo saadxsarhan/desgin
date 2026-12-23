@@ -12,6 +12,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { usePaper } from '@/lib/paper'
 import { nyNow } from '@/lib/market'
 import { useState } from 'react'
+import { ALERT_LIMITS, askNotify, clearAlert, setAlert, useAlerts, useBreakoutWatch } from '@/lib/alerts'
 
 type Status = 'done' | 'blocked' | 'skipped'
 const StatusIcon = ({ s }: { s: Status }) =>
@@ -54,7 +55,7 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
   const fan = sim ? sim.bands.map((b, j) => ({ t: barClock(a.entry.bar + j), p5: b[0], p25: b[1], p50: b[2], p75: b[3], p95: b[4] })) : []
   const shares = a.budget.shares
   return (
-    <article className="relative overflow-hidden rounded-hero bg-ink-2 p-6 sm:p-8">
+    <article id="card-decision" className="relative overflow-hidden rounded-hero bg-ink-2 p-6 sm:p-8">
       <BorderBeam color={a.decision === 'go' ? 'var(--chart-target)' : 'var(--chart-stop)'} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -68,7 +69,7 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
       {sim && (
         <>
           <div className="mt-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-medium text-ivory-2">آلة الزمن: 10,000 إعادة لبقية جلسة {a.live ? 'اليوم' : a.day} من الدخول {a.entry.status === 'triggered' ? '' : 'الفرضي '}عند {a.entry.time}{a.live ? <span className="ms-2 rounded-full bg-mint/10 px-2 py-0.5 text-xs text-mint">جلسة جارية · شموع حتى {a.asof}</span> : null}</h2><span className="text-xs text-mute">من شموع {symbol} نفسها في {a.pool_n} جلسة، {a.pool_from} إلى {a.pool_to}</span></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-medium text-ivory-2">آلة الزمن: 10,000 إعادة لبقية جلسة {a.live ? 'اليوم' : a.day} من الدخول {a.entry.status === 'triggered' ? '' : 'الفرضي '}عند {a.entry.time}{a.live ? <span className="ms-2 rounded-full bg-mint/10 px-2 py-0.5 text-xs text-mint">جلسة جارية · {a.bars_seen} شمعة حتى {barClock(a.bars_seen - 1)} · حُدّث الملف {a.asof}{a.filled ? ` · ${a.filled} ناقصة مُلئت بالإغلاق السابق` : ''}</span> : null}</h2><span className="text-xs text-mute">من شموع {symbol} نفسها في {a.pool_n} جلسة، {a.pool_from} إلى {a.pool_to}</span></div>
             <div className="mt-3"><FanChart fan={fan} plan={a.plan} /></div>
           </div>
           <dl className="num mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
@@ -122,7 +123,7 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
             </DialogContent>
           </Dialog>
         )}
-        <Button variant="quiet" onClick={() => toast('ضُبط التنبيه', { description: `ترنّ عند إغلاق شمعة فوق ${a.or_high} بعد 9:45 في الجلسة القادمة.`, icon: <IconBellRinging size={18} /> })}><IconBellRinging /> نبّهني عند الاختراق</Button>
+        <AlertButton symbol={symbol} level={a.or_high} forming={a.entry.status === 'forming'} livePrice={livePrice} />
       </div>
     </article>
   )
@@ -130,12 +131,12 @@ export function DecisionHero({ symbol, a, rules, header, price, livePrice }: { s
 
 export function Ladder({ steps }: { steps: ReturnType<typeof ladder> }) {
   return (
-    <aside className="rounded-hero bg-ink-2/60 p-6">
+    <aside id="card-ladder" className="rounded-hero bg-ink-2/60 p-6">
       <h2 className="text-base font-semibold">سلسلة الجلسة</h2>
       <p className="mt-1 text-xs text-mute">كل مهارة تقرأ ما كتبته التي قبلها.</p>
       <ol className="mt-5 space-y-0">
         {steps.map((p, i) => (
-          <li key={p.n} className="relative flex gap-4 pb-5 last:pb-0">
+          <li key={p.n} data-step={p.n} className="relative flex gap-4 rounded-xl pb-5 transition-colors last:pb-0 data-[hot=true]:bg-saffron/10">
             {i < steps.length - 1 && <span className="absolute start-[11px] top-6 h-[calc(100%-1.25rem)] w-px bg-ink-4" />}
             <span className={`relative z-10 grid size-6 shrink-0 place-items-center rounded-full border ${p.status === 'done' ? 'border-mint/50 bg-ink' : p.status === 'blocked' ? 'border-coral/60 bg-ink' : 'border-ink-4 bg-ink'}`}><StatusIcon s={p.status} /></span>
             <div className="min-w-0">
@@ -150,5 +151,23 @@ export function Ladder({ steps }: { steps: ReturnType<typeof ladder> }) {
         ))}
       </ol>
     </aside>
+  )
+}
+
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false })
+function AlertButton({ symbol, level, forming, livePrice }: { symbol: string; level: number; forming: boolean; livePrice?: number }) {
+  const alerts = useAlerts()
+  const mine = alerts.find((x) => x.symbol === symbol)
+  useBreakoutWatch(symbol, livePrice)
+  if (mine?.firedAt) return <Button variant="quiet" onClick={() => clearAlert(symbol)}><IconBellRinging /> رنّ عند {clock.format(new Date(mine.firedAt))} بسعر {mine.firedPrice?.toFixed(2)} · امسح</Button>
+  if (mine) return <Tip label={ALERT_LIMITS}><Button variant="quiet" onClick={() => { clearAlert(symbol); toast('أُلغي التنبيه') }}><IconBellRinging /> يراقب فوق {mine.level} · إلغاء</Button></Tip>
+  return (
+    <Tip label={ALERT_LIMITS}>
+      <Button variant="quiet" disabled={forming} onClick={async () => {
+        const perm = await askNotify()
+        setAlert(symbol, level)
+        toast('ضُبط التنبيه', { description: `${symbol} فوق ${level}. ${ALERT_LIMITS}${perm === 'granted' ? ' سيصل أيضاً كإشعار من المتصفح.' : perm === 'denied' ? ' إشعارات المتصفح مرفوضة، فسيظهر داخل الصفحة فقط.' : ''}`, icon: <IconBellRinging size={18} />, duration: 12_000 })
+      }}><IconBellRinging /> نبّهني عند الاختراق</Button>
+    </Tip>
   )
 }

@@ -50,7 +50,7 @@ export const loadToday = (fresh = false) => {
   if (fresh || !todayP) todayP = fetch('./data/intraday/today.json', fresh ? { cache: 'no-store' } : undefined).then((r) => (r.ok ? r.json() : null)).catch(() => null)
   return todayP
 }
-export function useToday(symbol: string): { day: string; asof: string; bars: Bar5[] } | null | undefined {
+export function useToday(symbol: string): { day: string; asof: string; bars: Bar5[]; filled: number } | null | undefined {
   const [t, setT] = useState<Today | null | undefined>(undefined)
   useEffect(() => {
     let on = true
@@ -62,10 +62,11 @@ export function useToday(symbol: string): { day: string; asof: string; bars: Bar
     if (t === undefined) return undefined
     const raw = t?.bars?.[symbol]
     if (!t || !raw || !raw.length) return null
+    // a missing slot is carried as a flat bar at the previous close so bar indices keep their clock; the count is reported
     const bars: Bar5[] = []
-    let prev: Bar5 | null = null
-    for (const b of raw) { if (b) { prev = { o: b[0], h: b[1], l: b[2], c: b[3] }; bars.push(prev) } else if (prev) bars.push({ ...prev, o: prev.c, h: prev.c, l: prev.c }) }
-    return { day: t.day, asof: t.asof, bars }
+    let prev: Bar5 | null = null, filled = 0
+    for (const b of raw) { if (b) { prev = { o: b[0], h: b[1], l: b[2], c: b[3] }; bars.push(prev) } else if (prev) { bars.push({ ...prev, o: prev.c, h: prev.c, l: prev.c }); filled++ } }
+    return { day: t.day, asof: t.asof, bars, filled }
   }, [t, symbol])
 }
 
@@ -171,7 +172,7 @@ export function verdictAr(sim: Sim) {
 
 // --- the whole chain for the latest session
 export type Analysis = {
-  day: string; pool_from: string; pool_to: string; pool_n: number; live: boolean; asof?: string; bars_seen: number
+  day: string; pool_from: string; pool_to: string; pool_n: number; live: boolean; asof?: string; bars_seen: number; filled?: number
   or_high: number; or_low: number
   entry: { status: 'triggered' | 'expired' | 'waiting' | 'forming'; bar: number; time: string; price: number }
   plan: { entry: number; stop: number; target: number; risk: number; ok: boolean; why?: string }
@@ -181,7 +182,7 @@ export type Analysis = {
   decision: 'go' | 'no'; headline: string; read: string
 }
 
-export function analyse(sessions: Session[], rules: Rules, todaySession?: { day: string; asof: string; bars: Bar5[] } | null): Analysis | null {
+export function analyse(sessions: Session[], rules: Rules, todaySession?: { day: string; asof: string; bars: Bar5[]; filled?: number } | null): Analysis | null {
   if (sessions.length < 21) return null
   const lastDone = sessions[sessions.length - 1]
   // A session in progress, newer than the last complete one, becomes the day under analysis; the complete ones form the pool.
@@ -194,7 +195,7 @@ export function analyse(sessions: Session[], rules: Rules, todaySession?: { day:
     // the opening range is still forming: nothing to simulate yet
     const partialHigh = r2(Math.max(...D.map((b) => b.h))), partialLow = r2(Math.min(...D.map((b) => b.l)))
     const history = historyReplay(past, rules.minRR)
-    return { day: today.date, pool_from: past[0].date, pool_to: past[past.length - 1].date, pool_n: past.length, live, asof: todaySession!.asof, bars_seen: n, or_high: partialHigh, or_low: partialLow, entry: { status: 'forming', bar: n - 1, time: barClock(n - 1), price: D[n - 1].c }, plan: { entry: partialHigh, stop: partialLow, target: partialHigh, risk: 0, ok: false, why: 'النطاق الافتتاحي لم يكتمل بعد' }, sim: null, history, budget: { shares: 0, cost: 0, loss: 0, decided: '', ok: false }, risk: { pass: false, reasons: ['النطاق الافتتاحي يتكوّن حتى 9:45'] }, decision: 'no', headline: 'النطاق يتكوّن.', read: `مرت ${n} من 3 شموع للنطاق الافتتاحي. أعلى ${partialHigh} وأدنى ${partialLow} حتى الآن. لا قرار قبل 9:45.` }
+    return { day: today.date, pool_from: past[0].date, pool_to: past[past.length - 1].date, pool_n: past.length, live, asof: todaySession!.asof, bars_seen: n, filled: todaySession!.filled, or_high: partialHigh, or_low: partialLow, entry: { status: 'forming', bar: n - 1, time: barClock(n - 1), price: D[n - 1].c }, plan: { entry: partialHigh, stop: partialLow, target: partialHigh, risk: 0, ok: false, why: 'النطاق الافتتاحي لم يكتمل بعد' }, sim: null, history, budget: { shares: 0, cost: 0, loss: 0, decided: '', ok: false }, risk: { pass: false, reasons: ['النطاق الافتتاحي يتكوّن حتى 9:45'] }, decision: 'no', headline: 'النطاق يتكوّن.', read: `مرت ${n} من 3 شموع للنطاق الافتتاحي. أعلى ${partialHigh} وأدنى ${partialLow} حتى الآن. لا قرار قبل 9:45.` }
   }
   const or_high = r2(Math.max(...D.slice(0, OR_BARS).map((b) => b.h))), or_low = r2(Math.min(...D.slice(0, OR_BARS).map((b) => b.l)))
   let kk = -1
@@ -241,9 +242,9 @@ export function analyse(sessions: Session[], rules: Rules, todaySession?: { day:
     : !triggered
       ? `النطاق الافتتاحي ${or_low} إلى ${or_high} لم يُخترق بإغلاق شمعة طوال نافذة الدخول.${sim ? ` ولو اخترقه عند 9:50، فآلة الزمن ${verdictAr(sim).split(':')[0]}.` : ''}`
       : `أغلقت شمعة ${barClock(kk)} فوق النطاق الافتتاحي عند ${e}. ${sim ? verdictAr(sim) : ''}`
-  return { day: today.date, pool_from: past[0].date, pool_to: past[past.length - 1].date, pool_n: past.length, live, asof: todaySession?.asof, bars_seen: n, or_high, or_low, entry: { status: triggered ? 'triggered' : waiting ? 'waiting' : 'expired', bar: k, time: barClock(k), price: e }, plan: { entry: e, stop, target, risk, ok: planOk, why: tooTight ? 'الوقف أضيق من 0.05% من السعر' : risk <= 0 ? 'الوقف فوق الدخول' : undefined }, sim, history, budget, risk: { pass, reasons }, decision: pass ? 'go' : 'no', headline, read }
+  return { day: today.date, pool_from: past[0].date, pool_to: past[past.length - 1].date, pool_n: past.length, live, asof: todaySession?.asof, bars_seen: n, filled: todaySession?.filled, or_high, or_low, entry: { status: triggered ? 'triggered' : waiting ? 'waiting' : 'expired', bar: k, time: barClock(k), price: e }, plan: { entry: e, stop, target, risk, ok: planOk, why: tooTight ? 'الوقف أضيق من 0.05% من السعر' : risk <= 0 ? 'الوقف فوق الدخول' : undefined }, sim, history, budget, risk: { pass, reasons }, decision: pass ? 'go' : 'no', headline, read }
 }
 
-export function useAnalysis(sessions: Session[] | null | undefined, rules: Rules, todaySession?: { day: string; asof: string; bars: Bar5[] } | null) {
+export function useAnalysis(sessions: Session[] | null | undefined, rules: Rules, todaySession?: { day: string; asof: string; bars: Bar5[]; filled?: number } | null) {
   return useMemo(() => (sessions ? analyse(sessions, rules, todaySession) : null), [sessions, rules, todaySession])
 }

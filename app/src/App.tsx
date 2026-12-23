@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { IconMoonStars, IconShieldCheck, IconRadar2, IconChartCandle, IconNotebook } from '@tabler/icons-react'
+import { IconMoonStars, IconShieldCheck, IconRadar2, IconChartCandle, IconNotebook, IconRobot } from '@tabler/icons-react'
 import { JournalView } from '@/components/journal'
 import { Button } from '@/components/ui/button'
 import { RadarView } from '@/components/radar-view'
@@ -8,7 +8,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { CommandPalette, type Cmd } from '@/components/command-palette'
 import { RulesDrawer, defaultRules, type Rules } from '@/components/rules-drawer'
 import { AppearanceMenu } from '@/components/appearance'
-import { StockView, type NewsItem } from '@/components/stock-view'
+import { StockView, type Focus } from '@/components/stock-view'
 import { useSymbolRoute, useUniverse } from '@/lib/universe'
 import { nyNow, sessionName } from '@/lib/market'
 import { PaperContext, usePaperEngine, usePaperStore } from '@/lib/paper'
@@ -22,12 +22,6 @@ import { useRadar } from '@/lib/radar'
 import { useMemo } from 'react'
 
 // Headlines the news skill read in the chat for NVDA on 2026-12-08. Other symbols get theirs the same way, on request.
-const nvdaNews: NewsItem[] = [
-  { t: '18:17', src: 'TheStreet', title: 'Citi يخفّض السعر المستهدف لإنفيديا بسبب أزمة الحوكمة', tag: 'محلل', href: 'https://www.thestreet.com/investing/stocks/citi-cuts-nvidia-stock-price-target-over-governance-crisis' },
-  { t: '18:45', src: 'Yahoo Finance', title: 'TSMC تهبط 4.9% بعد مراجعة شحنات إنفيديا من تايوان', tag: 'تنظيمي', href: 'https://finance.yahoo.com/markets/stocks/articles/tsmc-stocks-fall-4-91-184553424.html' },
-  { t: '18:38', src: 'USA Today', title: 'خبراء: هوانغ ما زال لا غنى عنه رغم الجدل', tag: 'أشخاص', href: 'https://www.usatoday.com/story/money/2026/12/08/jensen-huang-nvidia-ai-chips-indispensable/93129127007/' },
-  { t: 'الجمعة', src: 'إفصاح الشركة', title: 'تأخر تقديم التقرير الفصلي 10-Q واكتشاف ضعف جوهري في الرقابة الداخلية', tag: 'إفصاح مهم', href: 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=8-K' },
-]
 
 export default function App() {
   const [rules, setRules] = useState<Rules>(() => { try { return { ...defaultRules, ...JSON.parse(localStorage.getItem('trading-room.rules') || '{}') } } catch { return defaultRules } })
@@ -53,7 +47,15 @@ export default function App() {
   useEffect(() => { const tick = () => heartbeat(hbRef.current as unknown as Record<string, unknown>, true); const id = window.setInterval(tick, 60_000); const t0 = window.setTimeout(tick, 8_000); return () => { window.clearInterval(id); window.clearTimeout(t0) } }, [])
   usePaperEngine(paper, prices)
   useTickRecorder({ symbol: '' }, prices)
-  const run = (c: Cmd) => toast(`/${'trader-' + c.hint.replace('trader-', '')}`, { description: `${c.title}: يعمل في المحادثة. اطلبه هناك باسم السهم.`, icon: <c.icon size={18} /> })
+  const lastStock = useRef('NVDA'); if (symbol !== 'radar' && symbol !== 'journal') lastStock.current = symbol
+  const [focus, setFocus] = useState<Focus | undefined>()
+  const run = (c: Cmd) => {
+    if (c.where === 'none') return toast.error(`${c.title}: غير متاح في الصفحة`, { description: 'لا اتصال وسيط ولا إرسال أوامر من هنا. المتاح هو الدفتر الورقي بلا وسيط.', icon: <c.icon size={18} /> })
+    if (c.where === 'chat') return toast(`${c.title}: في محادثة Claude فقط`, { description: `اطلب /${c.hint} هناك باسم السهم. هذه الصفحة لا تقرأ هذا المصدر.`, icon: <c.icon size={18} /> })
+    if (c.id === 'scanner') { go('radar'); return toast('رادار الافتتاح', { description: 'المسح يُحسب من ملف الرادار المجدول، لا من فحص لحظي.', icon: <c.icon size={18} /> }) }
+    if (symbol === 'radar' || symbol === 'journal') go(lastStock.current)
+    window.setTimeout(() => setFocus({ id: c.id, n: Date.now() }), symbol === 'radar' || symbol === 'journal' ? 350 : 0)
+  }
 
   return (
     <PaperContext.Provider value={paper}>
@@ -72,6 +74,15 @@ export default function App() {
           {symbol !== 'journal' && <Button variant="quiet" onClick={() => go('journal')}><IconNotebook /> السجل</Button>}
           <AppearanceMenu />
           <RulesDrawer rules={rules} onChange={setRules} />
+          {/* The same autopilot switch as in the rules drawer, bound to the saved rules.autopilot. Paper trades only: the
+              autopilot never sends an order anywhere. The second line reports what it is actually doing right now. */}
+          <Tip label={rules.autopilot ? 'الطيار الورقي يعمل ما دامت هذه الصفحة مفتوحة: يفتح صفقات ورقية بلا وسيط من رموز الرادار ضمن قواعدك. اضغط للإيقاف.' : 'الطيار الورقي متوقف: لا يفتح أي صفقة ورقية. اضغط للتشغيل. لا أوامر حقيقية في الحالتين.'}>
+            <Button variant={rules.autopilot ? 'default' : 'quiet'} aria-pressed={rules.autopilot} data-testid="autopilot-toggle"
+              onClick={() => { const next = !rules.autopilot; setRules((r) => ({ ...r, autopilot: next })); toast(next ? 'الطيار الورقي يعمل' : 'الطيار الورقي متوقف', { description: next ? 'صفقات ورقية فقط، والصفحة مفتوحة. لم تُفتح أي صفقة بهذا الضغط.' : 'لن يفتح صفقات جديدة. المراكز الورقية المفتوحة يتابعها الدفتر حتى إغلاقها.', icon: <IconRobot size={18} /> }) }}>
+              <IconRobot /> {rules.autopilot ? 'الطيار الورقي: يعمل' : 'الطيار الورقي: متوقف'}
+              <span data-testid="autopilot-state" className="num ms-1 text-[11px] opacity-80">{rules.autopilot ? (clock.session !== 'regular' ? `· ${clock.session === 'closed' ? 'السوق مغلق' : 'خارج نافذة الدخول'}` : radar === undefined ? '· ينتظر الرادار' : watch.length ? `· يراقب ${watch.length}` : '· لا رموز') : ''}</span>
+            </Button>
+          </Tip>
           <Tip label="كل الأوامر تجريبية حتى تغيّر ذلك في قواعدك"><span className="inline-flex items-center gap-1.5 rounded-full bg-mint/10 px-3 py-1.5 text-xs text-mint"><IconShieldCheck size={14} /> {rules.paper ? 'ورقي' : 'حقيقي'}</span></Tip>
         </div>
       </header>
@@ -83,8 +94,7 @@ export default function App() {
         stock={stocks.find((x) => x.s === symbol)}
         builtAt={universe?.meta.built_at ?? ''}
         rules={rules}
-        news={symbol === 'NVDA' ? nvdaNews : undefined}
-        newsNote={symbol === 'NVDA' ? 'تقرير فصلي متأخر وضعف جوهري في الرقابة. خطر فجوة ليلية' : undefined}
+        focus={focus}
       />)}
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
